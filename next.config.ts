@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  experimental: { agentUpgrade: false },
+  agentRules: false,
   async redirects() {
     return [
       {

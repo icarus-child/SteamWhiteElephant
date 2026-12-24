@@ -1,21 +1,39 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+
+/* "static" keeps every variable available to var(), even if no class uses it */
+@theme static {
+  --breakpoint-3xl: 125rem; /* 2000px */
+
+  --color-primary: #66c0f4;
+  --color-secondary: #2a475e;
+  --color-background: #171a21;
+  --color-backgroundtwo: #1b2838;
+  --color-text: #c7d5e0;
+  --color-tertiary: #e278ff;
+  --color-tertiarytransparent: #e278ff70;
+  --color-link: #d9ebb9;
+  --color-yours: #ff0095;
+  --color-yourstransparent: #ff009570;
+  --color-gifted: #5900ff;
+  --color-giftedtransparent: #5900ff70;
+}
+
+/* The font variables themselves are set elsewhere (e.g. by next/font) */
+@theme inline reference {
+  --font-inter: var(--font-inter), sans-serif;
+  --font-fjalla: var(--font-fjalla), sans-serif;
+  --font-climate: var(--font-climate), sans-serif;
+  --font-inknut: var(--font-inknut), serif;
+  --font-flavors: var(--font-flavors), sans-serif;
+}
 
 @layer base {
+  /* Hyphenated names your existing CSS or components may use */
   :root {
-    --color-primary: #66c0f4;
-    --color-secondary: #2a475e;
-    --color-background: #171a21;
-    --color-background-two: #1b2838;
-    --color-text: #c7d5e0;
-    --color-tertiary: #e278ff;
-    --color-tertiary-transparent: #e278ff70;
-    --color-link: #d9ebb9;
-    --color-yours: #ff0095;
-    --color-yours-transparent: #ff009570;
-    --color-gifted: #5900ff;
-    --color-gifted-transparent: #5900ff70;
+    --color-background-two: var(--color-backgroundtwo);
+    --color-tertiary-transparent: var(--color-tertiarytransparent);
+    --color-yours-transparent: var(--color-yourstransparent);
+    --color-gifted-transparent: var(--color-giftedtransparent);
   }
 }
 
@@ -24,11 +42,11 @@ body {
 }
 
 .hide-scrollbar {
-  -ms-overflow-style: none; /* IE and Edge */
-  scrollbar-width: none;
-  ::-webkit-scrollbar {
-    /* Firefox */
-    display: none;
+  -ms-overflow-style: none; /* IE and old Edge */
+  scrollbar-width: none; /* Firefox and modern browsers */
+
+  &::-webkit-scrollbar {
+    display: none; /* Chrome, Safari */
   }
 }
 
