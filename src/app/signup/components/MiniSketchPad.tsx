@@ -336,10 +336,7 @@ export default function MiniSketchPad({
         >
           {giftName.length ? giftName : "Custom Name"}
         </h1>
-        <Canvas
-          camera={{ position: [0, 0, -2], scale: [0.011, 0.011, 0.02] }}
-          orthographic={true}
-        >
+        <Canvas camera={{ position: [0, 0, -2], zoom: 90 }} orthographic={true}>
           <Environment
             files="/wrapped-present/christmas_photo_studio_01_2k.exr"
             environmentRotation={[0, Math.PI, 0]}

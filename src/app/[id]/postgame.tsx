@@ -51,7 +51,7 @@ const FinalPresent = ({
           className="w-[15em] h-[22em]"
         >
           <Canvas
-            camera={{ position: [0, 0, -2], scale: [0.014, 0.014, 0.02] }}
+            camera={{ position: [0, 0, -2], zoom: 70 }}
             orthographic={true}
           >
             <BoosterPack

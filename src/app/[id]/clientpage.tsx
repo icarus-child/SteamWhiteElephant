@@ -224,7 +224,7 @@ export default function ClientGame({ player }: ClientGameProps) {
       <div className="fixed h-screen w-screen top-0 left-0 pointer-events-none">
         <Canvas
           eventSource={container as RefObject<HTMLDivElement>}
-          camera={{ position: [0, 0, -2], scale: [0.013, 0.013, 0.02] }}
+          camera={{ position: [0, 0, -2], zoom: 80 }}
           orthographic={true}
         >
           <View.Port />
