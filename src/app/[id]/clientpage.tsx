@@ -15,6 +15,7 @@ import { Canvas } from "@react-three/fiber";
 import { useGLTF, View } from "@react-three/drei";
 import WebGLBackground from "../components/WebGLBackground";
 import { preload } from "react-dom";
+import { wsscheme } from "@/constants";
 
 function deepCloneModel(source: THREE.Object3D) {
   const clone = source.clone(true);
@@ -118,7 +119,7 @@ export default function ClientGame({ player }: ClientGameProps) {
 
   const [players, presents, turnIndex, takePresent, isStarted, startGame] =
     useGameState(
-      () => `wss://${window.location.host}/${player.room}/ws`,
+      () => `${wsscheme}://${window.location.host}/${player.room}/ws`,
       player,
     );
   const textures = usePresentTextures(presents);
