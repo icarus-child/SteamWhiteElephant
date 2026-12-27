@@ -182,6 +182,8 @@ export default function ClientGame({ player }: ClientGameProps) {
     });
   }, [players, presents]);
 
+  // TODO: add if first hasn't been stolen and game would end, let them put their game
+  // back in the pile and steal a new one
   if (claimedPresents.length === presents.length) {
     return (
       <PostGame

@@ -3,7 +3,7 @@
 import "server-only";
 import { PartialRoomPlayer, RoomPlayer } from "@/types/player";
 import { Item, Present } from "@/types/present";
-import { GetSteamGameInfo, ParseGameId, SteamInfo } from "./steam";
+import { GetSteamGameInfo, ParseGameId } from "./steam";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { Inputs } from "@/app/signup/components/form";
@@ -89,7 +89,7 @@ export async function signup(inputs: Inputs): Promise<string[]> {
     present: undefined,
   };
 
-  const parsedItems: Item[] = (gameIds as SteamInfo[]).map((game) => {
+  const parsedItems: Item[] = gameIds.filter(g => g !== undefined).map((game) => {
     return {
       name: game.name,
       gameId: game.gameId,
