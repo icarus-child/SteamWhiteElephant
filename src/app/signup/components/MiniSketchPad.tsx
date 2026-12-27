@@ -1,11 +1,11 @@
 import * as THREE from "three";
-import { ChangeEvent, useEffect, useMemo, useRef, useState } from "react";
-import { Environment, useGLTF } from "@react-three/drei";
+import { ChangeEvent, useEffect, useRef, useState } from "react";
+import { Environment } from "@react-three/drei";
 import { ReactSketchCanvas, ReactSketchCanvasRef } from "react-sketch-canvas";
 import { isFirefox } from "react-device-detect";
 import { Canvas } from "@react-three/fiber";
-import BoosterPack from "@/app/components/BoosterPack";
 import Input from "@/app/components/Input";
+import StaticBoosterPack from "./StaticBoosterPack";
 
 type MiniSketchPadProps = {
   onTextureChange: (blob: Blob) => void;
@@ -100,11 +100,6 @@ export default function MiniSketchPad({
 
     textureRef.current = t;
   }, []);
-
-  const gltf = useGLTF("/wrapped-present/booster-pack.glb");
-  const model = useMemo(() => {
-    return gltf.scene.clone(true);
-  }, [gltf.scene]);
 
   useEffect(() => {
     const timeout = setTimeout(() => {
@@ -341,9 +336,8 @@ export default function MiniSketchPad({
             files="/wrapped-present/christmas_photo_studio_01_2k.exr"
             environmentRotation={[0, Math.PI, 0]}
           />
-          <BoosterPack
+          <StaticBoosterPack
             isHovered={isHovered}
-            model={model}
             albedo={textureRef.current}
           />
         </Canvas>
