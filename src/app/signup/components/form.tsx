@@ -74,10 +74,11 @@ export default function Form() {
   const handleGameIdChange = async (event: ChangeEvent<HTMLInputElement>) => {
     // const inputid = Number(event.target.name);
     const value = event.target.value;
-    const { games, ...rest } = inputs;
-    // games[inputid] = value;
-    games[0] = value;
-    setInputs({ ...rest, games });
+    setInputs((prev) => {
+      const games = [...prev.games];
+      games[0] = value;
+      return { ...prev, games };
+    });
     clearTimeout(timerId);
     timerId = setTimeout(() => {
       if (event.target.value == "") {
@@ -89,7 +90,7 @@ export default function Form() {
 
   const handleRoomIdChange = async (event: ChangeEvent<HTMLInputElement>) => {
     const lowerValue = event.target.value.toLowerCase();
-    setInputs({ ...inputs, room: lowerValue || null });
+    setInputs((prev) => ({ ...prev, room: lowerValue || null }));
     checkRoomAvailability(lowerValue);
   };
 
@@ -100,7 +101,7 @@ export default function Form() {
   const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
     const name = event.target.name;
     const value = event.target.value;
-    setInputs({ ...inputs, [name]: value });
+    setInputs((prev) => ({ ...prev, [name]: value }));
   };
 
   return (
@@ -187,7 +188,7 @@ export default function Form() {
       <div className="flex flex-row w-full h-[30em] mb-[10em]">
         <MiniSketchPad
           onTextureChange={(b: Blob) => {
-            setInputs({ ...inputs, ["texture"]: b });
+            setInputs((prev) => ({ ...prev, texture: b }));
           }}
           onGiftNameChange={handleGiftNameChange}
         />

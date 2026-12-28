@@ -36,16 +36,14 @@ function deepCloneModel(source: THREE.Object3D) {
 
 function useModelPool(source: THREE.Object3D, count: number) {
   const pool = useRef<THREE.Object3D[]>([]);
+  const [, setVersion] = useState(0);
 
-  if (pool.current.length === 0) {
-    for (let i = 0; i < count; i++) {
-      pool.current.push(deepCloneModel(source));
-    }
-  } else {
+  if (pool.current.length !== count) {
     pool.current.length = count;
     while (pool.current.length < count) {
       pool.current.push(deepCloneModel(source));
     }
+    setVersion((v) => v + 1);
   }
 
   return pool.current;

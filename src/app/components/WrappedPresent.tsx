@@ -51,7 +51,7 @@ export default function WrappedPresent(props: WrappedPresentProps) {
 
   useLayoutEffect(() => {
     if (!ref.current) return;
-    props.model.scale.setScalar(ref.current.clientHeight / 450);
+    props.model?.scale.setScalar(ref.current.clientHeight / 450);
   }, [ref.current?.clientHeight, props.model]);
 
   // TODO: make multi-item gifts work
@@ -76,11 +76,13 @@ export default function WrappedPresent(props: WrappedPresentProps) {
         {props.present.giftName}
       </h1>
       <View className="h-full w-full pointer-events-auto">
-        <BoosterPack
-          model={props.model}
-          isHovered={isHovered}
-          albedo={props.texture as CanvasTexture}
-        />
+        {props.model && (
+          <BoosterPack
+            model={props.model}
+            isHovered={isHovered}
+            albedo={props.texture as CanvasTexture}
+          />
+        )}
         <Environment
           files="/wrapped-present/christmas_photo_studio_01_2k.exr"
           environmentRotation={[0, Math.PI, 0]}

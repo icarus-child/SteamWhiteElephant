@@ -25,6 +25,11 @@ export default function BoosterPack({
   const target = new Vector3();
   const normalMap = useTexture("/wrapped-present/NormalMap.png");
 
+  // Don't render if model is null or undefined
+  if (!model) {
+    return null;
+  }
+
   useEffect(() => {
     model.traverse((child: any) => {
       if (child instanceof THREE.Mesh) {
