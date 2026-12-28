@@ -3,6 +3,7 @@
 import { Player } from "@/types/player";
 import {
   CSSProperties,
+  useCallback,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -75,20 +76,20 @@ export default function Present(props: PresentPlaceholderProps) {
   const ref = useRef<HTMLDivElement>(null);
   const [stolenThisRound, setStolenThisRound] = useState<boolean>(false);
 
-  function updateSize() {
+  const updateSize = useCallback(() => {
     if (!ref.current) return;
     setEleStyle({
       width: ref.current.clientHeight * 0.7,
       paddingLeft: ref.current.clientHeight * 0.01,
       paddingRight: ref.current.clientHeight * 0.01,
     });
-  }
+  }, []);
 
   useLayoutEffect(() => {
     window.addEventListener("resize", updateSize);
     updateSize();
     return () => window.removeEventListener("resize", updateSize);
-  }, []);
+  }, [updateSize]);
 
   const { imageUrl, onError } = useSteamImageUrl(
     props.player.present?.items[0].gameId,

@@ -4,6 +4,7 @@ import * as THREE from "three";
 import { Present } from "@/types/present";
 import {
   CSSProperties,
+  useCallback,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -33,28 +34,25 @@ export default function WrappedPresent(props: WrappedPresentProps) {
   const [isPermaTags, setIsPermaTags] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
-  function updateSize() {
+  const updateSize = useCallback(() => {
     if (!ref.current) return;
     setEleStyle({
       width: ref.current.clientHeight * 0.7,
       paddingLeft: ref.current.clientHeight * 0,
       paddingRight: ref.current.clientHeight * 0,
     });
-  }
+  }, []);
 
   useEffect(() => {
     window.addEventListener("resize", updateSize);
     updateSize();
     return () => window.removeEventListener("resize", updateSize);
-  }, []);
+  }, [updateSize]);
 
-  const model = props.model;
-  const [modelScale, setModelScale] = useState<number>(0);
   useLayoutEffect(() => {
     if (!ref.current) return;
-    setModelScale(ref.current.clientHeight / 450);
-  }, [ref.current?.clientHeight]);
-  model.scale.setScalar(modelScale);
+    props.model.scale.setScalar(ref.current.clientHeight / 450);
+  }, [ref.current?.clientHeight, props.model]);
 
   // TODO: make multi-item gifts work
   return (

@@ -53,6 +53,21 @@ function Buffer({ snap }: SnapControlledProps) {
   );
 }
 
+type MiddleLineProps = {
+  snap: boolean | undefined;
+  refWidth: number;
+};
+
+function MiddleLine({ snap, refWidth }: MiddleLineProps) {
+  if (!snap) return null;
+  return (
+    <div
+      className="middleline bg-[#946666d0] border-[#CA8888] 3xl:border-y-8 border-y-[5px] 3xl:h-16 h-[3em] shrink-0 absolute top-0 z-10 pointer-events-none shadow-xl shadow-[#401111]/50"
+      style={{ width: refWidth }}
+    ></div>
+  );
+}
+
 type MousePos = {
   left: number;
   top: number;
@@ -209,8 +224,6 @@ export default function Draggable(props: DraggableProps) {
     };
     setIsMouseDown(true);
     updateCursor(ref.current);
-    if (props.snap) {
-    }
   }
 
   function handleMouseMove(e: React.MouseEvent<HTMLDivElement, MouseEvent>) {
@@ -251,19 +264,6 @@ export default function Draggable(props: DraggableProps) {
         behavior: "smooth",
       });
     }
-  }
-
-  function MiddleLine({ snap }: SnapControlledProps) {
-    if (snap) {
-      if (!ref.current) return;
-      return (
-        <div
-          className="middleline bg-[#946666d0] border-[#CA8888] 3xl:border-y-8 border-y-[5px] 3xl:h-16 h-[3em] shrink-0 absolute top-0 z-10 pointer-events-none shadow-xl shadow-[#401111]/50"
-          style={{ width: refWidth }}
-        ></div>
-      );
-    }
-    return null;
   }
 
   const resizeHandler = useCallback(() => {
@@ -323,7 +323,7 @@ export default function Draggable(props: DraggableProps) {
       className={props.className + " " + scrollClass}
     >
       <Buffer snap={props.snap} />
-      <MiddleLine snap={props.snap} />
+      <MiddleLine snap={props.snap} refWidth={refWidth} />
       {props.children}
       <Buffer snap={props.snap} />
     </div>

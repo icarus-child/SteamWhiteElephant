@@ -1,11 +1,43 @@
 import * as THREE from "three";
-import { ChangeEvent, useEffect, useRef, useState } from "react";
+import { ChangeEvent, useCallback, useEffect, useRef, useState } from "react";
 import { Environment } from "@react-three/drei";
 import { ReactSketchCanvas, ReactSketchCanvasRef } from "react-sketch-canvas";
 import { isFirefox } from "react-device-detect";
 import { Canvas } from "@react-three/fiber";
 import Input from "@/app/components/Input";
 import StaticBoosterPack from "./StaticBoosterPack";
+import { useDrawingPersistence } from "@/hooks/useDrawingPersistence";
+
+type WrappingPaper = {
+  name: string;
+  color: string;
+};
+
+const WRAPS: WrappingPaper[] = [
+  { name: "Scuffed", color: "#A4CFC6" },
+  { name: "Retro", color: "#795493" },
+  { name: "Pixel", color: "#243A5E" },
+  { name: "Artdeco", color: "#F5F3EA" },
+];
+
+function WrappingButton({
+  color,
+  selected,
+  onSelect,
+}: {
+  color: string;
+  selected: boolean;
+  onSelect: () => void;
+}) {
+  return (
+    <button
+      className={`w-10 aspect-square rounded-lg ${selected ? "border-4 border-white" : ""}`}
+      style={{ backgroundColor: color }}
+      type="button"
+      onClick={onSelect}
+    />
+  );
+}
 
 type MiniSketchPadProps = {
   onTextureChange: (blob: Blob) => void;
@@ -28,48 +60,63 @@ export default function MiniSketchPad({
   const textureRef = useRef<THREE.CanvasTexture | null>(null);
   const syncVersionRef = useRef(0);
 
-  const wraps: WrappingPaper[] = [
-    { name: "Scuffed", color: "#A4CFC6" },
-    { name: "Retro", color: "#795493" },
-    { name: "Pixel", color: "#243A5E" },
-    { name: "Artdeco", color: "#F5F3EA" },
-  ];
+  const { savePaths, loadPaths, clearPaths } =
+    useDrawingPersistence("signup-drawing");
+  const restoredRef = useRef(false);
 
   function handleGiftNameChange(event: ChangeEvent<HTMLInputElement>) {
     onGiftNameChange(event);
     setGiftName(event.target.value);
   }
 
-  type WrappingPaper = {
-    name: string;
-    color: string;
-  };
+  // Restore saved drawing paths on mount
+  useEffect(() => {
+    loadPaths().then((savedPaths) => {
+      if (!savedPaths || restoredRef.current) return;
+      restoredRef.current = true;
+      if (canvasRef.current) {
+        canvasRef.current.loadPaths(savedPaths as any);
+      }
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-  function WrappingButton({
-    color,
-    selected,
-    index,
-  }: {
-    color: string;
-    selected: boolean;
-    index: number;
-  }) {
-    return (
-      <button
-        className={`w-10 aspect-square  rounded-lg ${selected ? "border-4 border-white" : ""}`}
-        style={{ backgroundColor: color }}
-        type="button"
-        onClick={() => setSelectedWrap(index)}
-      />
-    );
-  }
+  // Export drawing as a downloadable PNG file
+  const handleExportDrawing = useCallback(async () => {
+    if (!canvasRef.current) return;
+    const dataUrl = await canvasRef.current.exportImage("png");
+    const a = document.createElement("a");
+    a.href = dataUrl;
+    a.download = "present-drawing.png";
+    a.click();
+  }, []);
+
+  // Clear drawing and persisted data
+  const handleClearDrawing = useCallback(async () => {
+    if (canvasRef.current) {
+      canvasRef.current.resetCanvas();
+    }
+    await clearPaths();
+    restoredRef.current = false;
+  }, [clearPaths]);
+
+  // Called whenever the sketch canvas changes (stroke, undo, redo, etc.)
+  const handleCanvasChange = useCallback(async () => {
+    // Persist paths for recovery on reload
+    if (canvasRef.current) {
+      const paths = await canvasRef.current.exportPaths();
+      savePaths(paths);
+    }
+    // Sync to 3D texture
+    syncSketchToTexture();
+  }, [savePaths]);
 
   useEffect(() => {
     const bgImg = new window.Image();
-    bgImg.src = `/wrapped-present/${wraps[selectedWrap].name}_Albedo_Background.png`;
+    bgImg.src = `/wrapped-present/${WRAPS[selectedWrap].name}_Albedo_Background.png`;
 
     const fgImg = new window.Image();
-    fgImg.src = `/wrapped-present/${wraps[selectedWrap].name}_Albedo_Foreground.png`;
+    fgImg.src = `/wrapped-present/${WRAPS[selectedWrap].name}_Albedo_Foreground.png`;
 
     bgImg.onload = () => {
       backgroundImageRef.current = bgImg;
@@ -282,6 +329,52 @@ export default function MiniSketchPad({
               <path d="M19 10h-7a5 5 0 1 0 0 10" />
             </svg>
           </button>
+
+          <button
+            onClick={handleExportDrawing}
+            className="px-2 py-1 rounded bg-white text-black active:bg-black active:text-white"
+            type="button"
+            title="Download drawing as PNG"
+          >
+            <svg
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="7 10 12 15 17 10" />
+              <line x1="12" y1="15" x2="12" y2="3" />
+            </svg>
+          </button>
+
+          <button
+            onClick={handleClearDrawing}
+            className="px-2 py-1 rounded bg-white text-black active:bg-black active:text-white"
+            type="button"
+            title="Clear drawing"
+          >
+            <svg
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M3 6h18" />
+              <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
+              <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+              <line x1="10" y1="11" x2="10" y2="17" />
+              <line x1="14" y1="11" x2="14" y2="17" />
+            </svg>
+          </button>
         </div>
 
         <ReactSketchCanvas
@@ -293,7 +386,7 @@ export default function MiniSketchPad({
           strokeColor={color}
           allowOnlyPointerType="all"
           withTimestamp
-          onChange={() => syncSketchToTexture()}
+          onChange={handleCanvasChange}
         />
       </div>
       <div className="max-w-[20em] ml-10 w-full">
@@ -307,12 +400,12 @@ export default function MiniSketchPad({
           className="h-fit"
         />
         <div className="flex flex-row p-5 gap-3">
-          {wraps.map((w, i) => {
+          {WRAPS.map((w, i) => {
             return (
               <WrappingButton
                 color={w.color}
                 key={i}
-                index={i}
+                onSelect={() => setSelectedWrap(i)}
                 selected={selectedWrap === i}
               />
             );

@@ -37,15 +37,16 @@ function deepCloneModel(source: THREE.Object3D) {
 function useModelPool(source: THREE.Object3D, count: number) {
   const pool = useRef<THREE.Object3D[]>([]);
 
-  useMemo(() => {
+  if (pool.current.length === 0) {
+    for (let i = 0; i < count; i++) {
+      pool.current.push(deepCloneModel(source));
+    }
+  } else {
+    pool.current.length = count;
     while (pool.current.length < count) {
       pool.current.push(deepCloneModel(source));
     }
-  }, [count, source]);
-
-  useMemo(() => {
-    pool.current.length = count;
-  }, [count]);
+  }
 
   return pool.current;
 }
@@ -66,6 +67,8 @@ function usePresentTextures(
   const [textures, setTextures] = useState<Map<string, THREE.Texture>>(
     new Map(),
   );
+  const texturesRef = useRef(textures);
+  texturesRef.current = textures;
 
   useEffect(() => {
     let cancelled = false;
@@ -73,7 +76,7 @@ function usePresentTextures(
     async function loadTextures() {
       const entries = await Promise.all(
         presents.map(async (p) => {
-          if (textures.has(p.gifterId)) return null;
+          if (texturesRef.current.has(p.gifterId)) return null;
 
           const res = await fetch("/api/texture?id=" + p.gifterId, {
             method: "GET",
@@ -129,7 +132,7 @@ export default function ClientGame({ player }: ClientGameProps) {
     for (const p of presents) {
       preload(getVerticalImageUrl(p.items[0].gameId), { as: "image" });
     }
-  });
+  }, [presents]);
   const container = useRef<HTMLDivElement>(null);
   const claimedPresents = useMemo(() => {
     return players
@@ -158,7 +161,16 @@ export default function ClientGame({ player }: ClientGameProps) {
         );
       }
     });
-  }, [presents, textures]);
+  }, [
+    presents,
+    claimedPresents,
+    players,
+    turnIndex,
+    models,
+    textures,
+    player,
+    takePresent,
+  ]);
 
   const playerElements = useMemo(() => {
     return players?.map((presentPlayer, i) => {
