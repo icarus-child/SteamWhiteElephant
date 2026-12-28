@@ -35,18 +35,17 @@ function deepCloneModel(source: THREE.Object3D) {
 }
 
 function useModelPool(source: THREE.Object3D, count: number) {
-  const pool = useRef<THREE.Object3D[]>([]);
-  const [, setVersion] = useState(0);
+  const [pool, setPool] = useState<THREE.Object3D[]>([]);
 
-  if (pool.current.length !== count) {
-    pool.current.length = count;
-    while (pool.current.length < count) {
-      pool.current.push(deepCloneModel(source));
+  useEffect(() => {
+    const next: THREE.Object3D[] = [];
+    for (let i = 0; i < count; i++) {
+      next.push(deepCloneModel(source));
     }
-    setVersion((v) => v + 1);
-  }
+    setPool(next);
+  }, [count, source]);
 
-  return pool.current;
+  return pool;
 }
 
 export async function blobToThreeTexture(blob: Blob): Promise<THREE.Texture> {
