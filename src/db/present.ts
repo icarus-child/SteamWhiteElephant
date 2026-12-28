@@ -57,7 +57,7 @@ export async function GetPlayerPresent(id: string): Promise<Present | null> {
     console.error(json.error);
     return null;
   }
-  if (json.present === null) {
+  if (json.present == null) {
     return null;
   }
   return {
