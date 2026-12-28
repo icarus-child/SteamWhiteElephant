@@ -211,6 +211,52 @@ describe("signup persistence", () => {
   });
 });
 
+describe("signup room ID normalization", () => {
+  it("lowercases mixed-case room ID before calling CreatePlayer", async () => {
+    mockHappyPath();
+    vi.mocked(crypto.randomUUID).mockReturnValue("uuid-1" as never);
+
+    await signup(makeInputs({ room: "RoOm-1" }));
+
+    expect(CreatePlayer).toHaveBeenCalledWith(
+      expect.objectContaining({ room: "room-1" }),
+    );
+  });
+
+  it("lowercases room ID in the redirect path", async () => {
+    mockHappyPath();
+    vi.mocked(crypto.randomUUID).mockReturnValue("uuid-1" as never);
+
+    await signup(makeInputs({ room: "RoOm-1" }));
+
+    expect(redirect).toHaveBeenCalledWith("/room-1");
+  });
+
+  it("handles all-uppercase room ID", async () => {
+    mockHappyPath();
+    vi.mocked(crypto.randomUUID).mockReturnValue("uuid-1" as never);
+
+    await signup(makeInputs({ room: "ABCDEF" }));
+
+    expect(CreatePlayer).toHaveBeenCalledWith(
+      expect.objectContaining({ room: "abcdef" }),
+    );
+    expect(redirect).toHaveBeenCalledWith("/abcdef");
+  });
+
+  it("handles mixed-case with numbers and special characters", async () => {
+    mockHappyPath();
+    vi.mocked(crypto.randomUUID).mockReturnValue("uuid-1" as never);
+
+    await signup(makeInputs({ room: "Test123-RoOm" }));
+
+    expect(CreatePlayer).toHaveBeenCalledWith(
+      expect.objectContaining({ room: "test123-room" }),
+    );
+    expect(redirect).toHaveBeenCalledWith("/test123-room");
+  });
+});
+
 describe("createPresent", () => {
   it("delegates to CreatePresent and returns its result", async () => {
     vi.mocked(CreatePresent).mockResolvedValue(true);

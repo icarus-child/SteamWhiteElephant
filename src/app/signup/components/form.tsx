@@ -88,8 +88,9 @@ export default function Form() {
   };
 
   const handleRoomIdChange = async (event: ChangeEvent<HTMLInputElement>) => {
-    handleChange(event);
-    checkRoomAvailability(event.target.value);
+    const lowerValue = event.target.value.toLowerCase();
+    setInputs({ ...inputs, room: lowerValue || null });
+    checkRoomAvailability(lowerValue);
   };
 
   const handleGiftNameChange = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -128,11 +129,13 @@ export default function Form() {
             id="inline-room"
             name="room"
             placeholder="Room ID"
+            value={inputs.room ?? ""}
             onChange={handleRoomIdChange}
+            maxLength={25}
             type="text"
             className="mb-4"
           />
-          <Button className="mb-6">{submitButton}</Button>
+          <Button className="mb-6" disabled={pending}>{submitButton}</Button>
           <div className={`${pending ? "" : "hidden"}`}>
             <div className="font-bold">Loading...</div>
           </div>

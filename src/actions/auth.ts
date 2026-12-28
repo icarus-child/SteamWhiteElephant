@@ -13,7 +13,7 @@ import { maxSteals } from "@/constants";
 
 export async function signup(inputs: Inputs): Promise<string[]> {
   const nameRaw = inputs.name;
-  const roomRaw = inputs.room;
+  const roomRaw = inputs.room?.toLowerCase();
   const gameIdsRaw = inputs.games;
   const giftName = inputs.giftName;
   const texture = inputs.texture;
