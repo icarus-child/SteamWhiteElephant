@@ -135,7 +135,9 @@ export default function Form() {
             type="text"
             className="mb-4"
           />
-          <Button className="mb-6" disabled={pending}>{submitButton}</Button>
+          <Button className="mb-6" disabled={pending}>
+            {submitButton}
+          </Button>
           <div className={`${pending ? "" : "hidden"}`}>
             <div className="font-bold">Loading...</div>
           </div>

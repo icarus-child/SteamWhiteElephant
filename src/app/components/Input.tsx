@@ -11,6 +11,8 @@ export type InputProps = {
   placeholder?: string;
   disabled?: boolean;
   hidden?: boolean;
+  value?: string;
+  maxLength?: number;
 };
 
 export default function Input(props: InputProps) {

@@ -11,6 +11,7 @@ import {
 } from "react";
 import TiltCard from "./TiltCard";
 import { Present as PresentType } from "@/types/present";
+import { useSteamImageUrl } from "@/constants/steamImages";
 
 type SelectedPlayerProps = {
   selected: boolean;
@@ -89,10 +90,9 @@ export default function Present(props: PresentPlaceholderProps) {
     return () => window.removeEventListener("resize", updateSize);
   }, []);
 
-  const imageUrl = useMemo(() => {
-    if (!props.player.present?.items[0].gameId) return;
-    return `https://cdn.cloudflare.steamstatic.com/steam/apps/${props.player.present?.items[0].gameId}/library_600x900_2x.jpg`;
-  }, [props.player.present?.items[0].gameId]);
+  const { imageUrl, onError } = useSteamImageUrl(
+    props.player.present?.items[0].gameId,
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -149,6 +149,7 @@ export default function Present(props: PresentPlaceholderProps) {
             {props.player.present.items[0].name}
           </h1>
           <TiltCard url={imageUrl}>
+            <img src={imageUrl} alt="" className="hidden" onError={onError} />
             <a
               href={`https://store.steampowered.com/app/${props.player.present.items[0].gameId}`}
               className="underline absolute bottom-3 text-center w-full text-[#AACCFF] 3xl:text-lg text-sm"

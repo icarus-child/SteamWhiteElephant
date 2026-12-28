@@ -7,6 +7,7 @@ import BoosterPack from "../components/BoosterPack";
 import { CanvasTexture } from "three";
 import WebGLBackground from "../components/WebGLBackground";
 import { Canvas } from "@react-three/fiber";
+import { useSteamImageUrl } from "@/constants/steamImages";
 
 type FinalPresentProps = {
   isMine: boolean;
@@ -25,10 +26,9 @@ const FinalPresent = ({
   model,
   texture,
 }: FinalPresentProps) => {
-  const imageUrl = useMemo(() => {
-    if (!player.present?.items[0].gameId) return;
-    return `https://cdn.cloudflare.steamstatic.com/steam/apps/${player.present?.items[0].gameId}/library_600x900_2x.jpg`;
-  }, [player.present?.items[0].gameId]);
+  const { imageUrl, onError } = useSteamImageUrl(
+    player.present?.items[0].gameId,
+  );
   const [isHovered, setIsHovered] = useState<boolean>(false);
 
   model.scale.setScalar(1);
@@ -37,6 +37,12 @@ const FinalPresent = ({
     <div className="flex flex-col w-fit gap-8">
       <div className="flex flex-row">
         <TiltCard url={imageUrl ?? ""} height="h-[22em]" width="w-[15em]">
+          <img
+            src={imageUrl ?? ""}
+            alt=""
+            className="hidden"
+            onError={onError}
+          />
           <a
             href={`https://store.steampowered.com/app/${player.present?.items[0].gameId}`}
             className="underline absolute bottom-3 text-center w-full text-[#AACCFF] 3xl:text-lg text-sm"

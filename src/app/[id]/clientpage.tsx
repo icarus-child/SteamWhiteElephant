@@ -16,6 +16,7 @@ import { useGLTF, View } from "@react-three/drei";
 import WebGLBackground from "../components/WebGLBackground";
 import { preload } from "react-dom";
 import { wsscheme } from "@/constants";
+import { getVerticalImageUrl, useSteamImageUrl } from "@/constants/steamImages";
 
 function deepCloneModel(source: THREE.Object3D) {
   const clone = source.clone(true);
@@ -126,10 +127,7 @@ export default function ClientGame({ player }: ClientGameProps) {
   const models = useModelPool(gltf.scene, presents.length);
   useEffect(() => {
     for (const p of presents) {
-      preload(
-        `https://cdn.cloudflare.steamstatic.com/steam/apps/${p.items[0].gameId}/library_600x900_2x.jpg`,
-        { as: "image" },
-      );
+      preload(getVerticalImageUrl(p.items[0].gameId), { as: "image" });
     }
   });
   const container = useRef<HTMLDivElement>(null);
