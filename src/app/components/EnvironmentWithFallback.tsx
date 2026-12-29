@@ -14,7 +14,7 @@ type EnvironmentWithFallbackProps = {
 /**
  * Shows simple placeholder lights until the environment map has loaded,
  * then applies it to the scene. Avoids a "flat/dim" look while the
- * HDR file downloads.
+ * EXR file downloads.
  */
 export default function EnvironmentWithFallback({
   src,
