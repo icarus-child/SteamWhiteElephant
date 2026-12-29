@@ -13,12 +13,16 @@ import { isFirefox, isSafari } from "react-device-detect";
 const updateCursor = (ele: HTMLElement) => {
   ele.style.cursor = "grabbing";
   ele.style.userSelect = "none";
+  ele.style.scrollBehavior = "auto";
 };
 
 const resetCursor = (ele: HTMLElement) => {
   ele.style.cursor = "grab";
   ele.style.removeProperty("user-select");
+  ele.style.removeProperty("scroll-behavior");
 };
+
+const DRAG_THRESHOLD = 5; // px of pointer movement before a drag starts
 
 type SnapControlledProps = {
   snap: boolean | undefined;
@@ -230,6 +234,17 @@ export default function Draggable(props: DraggableProps) {
     if (!isMouseDown || !ref.current) return;
     const dx = e.clientX - startPos.current.x;
     const dy = e.clientY - startPos.current.y;
+
+    // Require a minimum movement before entering drag mode so clicks
+    // pass through to child links/buttons untouched.
+    if (Math.abs(dx) < DRAG_THRESHOLD && Math.abs(dy) < DRAG_THRESHOLD) {
+      return;
+    }
+
+    // Suppress the browser's native image-link drag so it doesn't eat
+    // mousemove events while the ghost image is being dragged.
+    e.preventDefault();
+
     ref.current.scrollTop = startPos.current.top - dy;
     ref.current.scrollLeft = startPos.current.left - dx;
     scrollTargetPoint.current = Math.max(
@@ -239,6 +254,13 @@ export default function Draggable(props: DraggableProps) {
       ),
       0,
     );
+
+    // Keep scrollTargetIndex in sync with the actual drag position so a
+    // subsequent wheel snap doesn't jump to the wrong child.
+    if (props.snap) {
+      const { index } = getClosestElementCenter(ref.current, dx);
+      if (index >= 0) scrollTargetIndex.current = index;
+    }
   }
 
   function handleMouseUp(e: React.MouseEvent<HTMLDivElement, MouseEvent>) {
@@ -320,6 +342,7 @@ export default function Draggable(props: DraggableProps) {
       onMouseUp={handleMouseUp}
       onMouseLeave={handleMouseUp}
       onMouseMove={handleMouseMove}
+      onDragStart={(e) => e.preventDefault()}
       className={props.className + " " + scrollClass}
     >
       <Buffer snap={props.snap} />
