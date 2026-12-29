@@ -19,6 +19,7 @@ export function loadCachedEnvironment(src: string): Promise<THREE.Texture> {
       load: (
         url: string,
         onLoad: (t: THREE.Texture) => void,
+        onProgress?: (e: ProgressEvent) => void,
         onError?: (e: unknown) => void,
       ) => void;
     };
@@ -29,8 +30,9 @@ export function loadCachedEnvironment(src: string): Promise<THREE.Texture> {
           texture.mapping = THREE.EquirectangularReflectionMapping;
           resolve(texture);
         },
+        undefined,
         (err) => {
-          cache.delete(src);
+          cache.delete(src); // allow retry after a failure
           reject(err);
         },
       );
