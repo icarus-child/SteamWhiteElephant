@@ -144,7 +144,7 @@ export default function Present(props: PresentPlaceholderProps) {
       {props.player.present && imageUrl ? (
         <>
           <h1
-            className="3xl:pb-6 pb-3 3xl:pt-5 pt-2 3xl:text-3xl text-xl font-black text-[#eeeeee] pointer-events-none font-inter"
+            className="3xl:pb-6 pb-3 3xl:pt-5 pt-2 3xl:text-3xl text-xl text-center font-black text-[#eeeeee] pointer-events-none font-inter"
             style={{ textShadow: "10px 10px 10px #11111199" }}
           >
             {props.player.present.items[0].name}
