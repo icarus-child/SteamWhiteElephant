@@ -1,24 +1,19 @@
 import * as THREE from "three";
 import { ChangeEvent, useCallback, useEffect, useRef, useState } from "react";
-import { Environment } from "@react-three/drei";
+import EnvironmentWithFallback from "@/app/components/EnvironmentWithFallback";
 import { ReactSketchCanvas, ReactSketchCanvasRef } from "react-sketch-canvas";
 import { isFirefox } from "react-device-detect";
 import { Canvas } from "@react-three/fiber";
 import Input from "@/app/components/Input";
 import StaticBoosterPack from "./StaticBoosterPack";
 import { useDrawingPersistence } from "@/hooks/useDrawingPersistence";
-
-type WrappingPaper = {
-  name: string;
-  color: string;
-};
-
-const WRAPS: WrappingPaper[] = [
-  { name: "Scuffed", color: "#A4CFC6" },
-  { name: "Retro", color: "#795493" },
-  { name: "Pixel", color: "#243A5E" },
-  { name: "Artdeco", color: "#F5F3EA" },
-];
+import {
+  buildDrawingEnvelope,
+  DRAWING_FILE_EXT,
+  MAX_DRAWING_FILE_BYTES,
+  parseDrawingEnvelope,
+  WRAPS,
+} from "@/lib/drawingEnvelope";
 
 function WrappingButton({
   color,
@@ -58,6 +53,7 @@ export default function MiniSketchPad({
   const foregroundImageRef = useRef<HTMLImageElement | null>(null);
   const rasterCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const textureRef = useRef<THREE.CanvasTexture | null>(null);
+  const importInputRef = useRef<HTMLInputElement>(null);
   const syncVersionRef = useRef(0);
 
   const { savePaths, loadPaths, clearPaths } =
@@ -81,15 +77,44 @@ export default function MiniSketchPad({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Export drawing as a downloadable PNG file
+  // Export drawing as a downloadable text file that can be re-imported later
   const handleExportDrawing = useCallback(async () => {
     if (!canvasRef.current) return;
-    const dataUrl = await canvasRef.current.exportImage("png");
+    const paths = await canvasRef.current.exportPaths();
+    const envelope = buildDrawingEnvelope(selectedWrap, giftName, paths);
+    const blob = new Blob([JSON.stringify(envelope)], {
+      type: "text/plain",
+    });
+    const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
-    a.href = dataUrl;
-    a.download = "present-drawing.png";
+    a.href = url;
+    a.download = `present-drawing${DRAWING_FILE_EXT}`;
     a.click();
-  }, []);
+    URL.revokeObjectURL(url);
+  }, [selectedWrap, giftName]);
+
+  // Import a drawing file previously exported from this tool
+  const handleImportDrawing = useCallback(
+    async (event: ChangeEvent<HTMLInputElement>) => {
+      const file = event.target.files?.[0];
+      event.target.value = ""; // allow re-importing the same file
+      if (!file || !canvasRef.current) return;
+      if (file.size > MAX_DRAWING_FILE_BYTES) {
+        alert("That file is too large to be a drawing export.");
+        return;
+      }
+      const envelope = parseDrawingEnvelope(await file.text());
+      if (!envelope) {
+        alert("That file is not a valid drawing export.");
+        return;
+      }
+      setSelectedWrap(envelope.wrap);
+      setGiftName(envelope.giftName);
+      canvasRef.current.resetCanvas();
+      canvasRef.current.loadPaths(envelope.paths);
+    },
+    [],
+  );
 
   // Clear drawing and persisted data
   const handleClearDrawing = useCallback(async () => {
@@ -334,7 +359,7 @@ export default function MiniSketchPad({
             onClick={handleExportDrawing}
             className="px-2 py-1 rounded bg-white text-black active:bg-black active:text-white"
             type="button"
-            title="Download drawing as PNG"
+            title="Save drawing file (re-importable)"
           >
             <svg
               width="24"
@@ -351,6 +376,35 @@ export default function MiniSketchPad({
               <line x1="12" y1="15" x2="12" y2="3" />
             </svg>
           </button>
+
+          <button
+            onClick={() => importInputRef.current?.click()}
+            className="px-2 py-1 rounded bg-white text-black active:bg-black active:text-white"
+            type="button"
+            title="Load drawing file"
+          >
+            <svg
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="17 8 12 3 7 8" />
+              <line x1="12" y1="3" x2="12" y2="15" />
+            </svg>
+          </button>
+          <input
+            ref={importInputRef}
+            type="file"
+            accept="text/plain,.txt"
+            className="hidden"
+            onChange={handleImportDrawing}
+          />
 
           <button
             onClick={handleClearDrawing}
@@ -425,9 +479,9 @@ export default function MiniSketchPad({
           {giftName.length ? giftName : "Custom Name"}
         </h1>
         <Canvas camera={{ position: [0, 0, -2], zoom: 90 }} orthographic={true}>
-          <Environment
-            files="/wrapped-present/christmas_photo_studio_01_2k.exr"
-            environmentRotation={[0, Math.PI, 0]}
+          <EnvironmentWithFallback
+            src="/wrapped-present/christmas_photo_studio_01_2k.exr"
+            rotation={[0, Math.PI, 0]}
           />
           <StaticBoosterPack
             isHovered={isHovered}

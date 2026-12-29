@@ -22,6 +22,8 @@ export default function WebGLBackground({
   inner,
 }: WebGLBackgroundProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const colorsRef = useRef({ outer, middle, inner });
+  colorsRef.current = { outer, middle, inner };
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -103,10 +105,12 @@ export default function WebGLBackground({
     // ---- Animation loop ----
     let running = true;
     const startTime = performance.now();
+    let frameId = 0;
 
     const loop = (now: number) => {
       if (!running) return;
 
+      const { outer, middle, inner } = colorsRef.current;
       gl.uniform1f(timeLoc, (now - startTime) * 0.001);
       gl.uniform2f(resLoc, canvas.width, canvas.height);
       gl.uniform4f(outerLoc, outer.r, outer.g, outer.b, outer.a);
@@ -114,13 +118,14 @@ export default function WebGLBackground({
       gl.uniform4f(innerLoc, inner.r, inner.g, inner.b, inner.a);
 
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-      requestAnimationFrame(loop);
+      frameId = requestAnimationFrame(loop);
     };
 
-    requestAnimationFrame(loop);
+    frameId = requestAnimationFrame(loop);
 
     return () => {
       running = false;
+      cancelAnimationFrame(frameId);
       window.removeEventListener("resize", resize);
     };
   }, []);

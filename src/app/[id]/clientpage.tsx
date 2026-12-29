@@ -16,7 +16,16 @@ import { useGLTF, View } from "@react-three/drei";
 import WebGLBackground from "../components/WebGLBackground";
 import { preload } from "react-dom";
 import { wsscheme } from "@/constants";
-import { getVerticalImageUrl, useSteamImageUrl } from "@/constants/steamImages";
+import { getVerticalImageUrl } from "@/constants/steamImages";
+import { loadCachedEnvironment } from "@/app/components/threeCache";
+
+const ENV_SRC = "/wrapped-present/christmas_photo_studio_01_2k.exr";
+
+// Kick off the EXR fetch+decode once, as early as possible, so the cached
+// promise resolves before components need it instead of triggering many
+// simultaneous decodes that block the main thread (and freeze the
+// WebGL background).
+loadCachedEnvironment(ENV_SRC).catch(() => {});
 
 function deepCloneModel(source: THREE.Object3D) {
   const clone = source.clone(true);

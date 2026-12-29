@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { Player, RoomPlayer } from "@/types/player";
 import TiltCard from "../components/TiltCard";
 import { useMemo, useState } from "react";
-import { Environment } from "@react-three/drei";
+import EnvironmentWithFallback from "../components/EnvironmentWithFallback";
 import BoosterPack from "../components/BoosterPack";
 import { CanvasTexture } from "three";
 import WebGLBackground from "../components/WebGLBackground";
@@ -65,9 +65,9 @@ const FinalPresent = ({
               isHovered={isHovered}
               albedo={texture as CanvasTexture}
             />
-            <Environment
-              files="/wrapped-present/christmas_photo_studio_01_2k.exr"
-              environmentRotation={[0, Math.PI, 0]}
+            <EnvironmentWithFallback
+              src="/wrapped-present/christmas_photo_studio_01_2k.exr"
+              rotation={[0, Math.PI, 0]}
             />
           </Canvas>
         </div>

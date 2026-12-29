@@ -11,7 +11,8 @@ import {
   useState,
 } from "react";
 import BoosterPack from "./BoosterPack";
-import { Environment, View } from "@react-three/drei";
+import EnvironmentWithFallback from "./EnvironmentWithFallback";
+import { View } from "@react-three/drei";
 import { isMobile } from "react-device-detect";
 import { CanvasTexture } from "three";
 import Image from "next/image";
@@ -83,9 +84,9 @@ export default function WrappedPresent(props: WrappedPresentProps) {
             albedo={props.texture as CanvasTexture}
           />
         )}
-        <Environment
-          files="/wrapped-present/christmas_photo_studio_01_2k.exr"
-          environmentRotation={[0, Math.PI, 0]}
+        <EnvironmentWithFallback
+          src="/wrapped-present/christmas_photo_studio_01_2k.exr"
+          rotation={[0, Math.PI, 0]}
         />
       </View>
       {(isHovered || isMobile) && props.isMyTurn ? (
