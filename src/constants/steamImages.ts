@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 const CDN_BASE = "https://cdn.cloudflare.steamstatic.com/steam/apps";
 
@@ -14,27 +14,62 @@ export function getFallbackImageUrl(gameId: string | number): string {
   return `${CDN_BASE}/${gameId}/header.jpg`;
 }
 
+/** Wide library hero image. Even more games provide this than the two above. */
+export function getLibraryHeroImageUrl(gameId: string | number): string {
+  return `${CDN_BASE}/${gameId}/library_hero.jpg`;
+}
+
 /**
- * Returns the best image URL for a Steam game, with automatic fallback.
+ * Fetches the hashed library capsule (tall portrait, 600x900) URL from our
+ * proxy route, which resolves the non-derivable hash for any game via the
+ * Steam GetItems endpoint.
+ */
+async function fetchLibraryCapsule(
+  gameId: string | number,
+): Promise<string | undefined> {
+  try {
+    const resp = await fetch(`/api/steam-library-capsule/${gameId}`);
+    if (!resp.ok) return undefined;
+    const data = await resp.json();
+    return data.library_capsule ?? undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Returns the image URL for a Steam game, resolved from the hashed library
+ * capsule via `/api/steam-library-capsule/[gameId]`.
  *
- * - Tries the vertical library image first (best visual fit for card layouts).
- * - On load error, falls back to the horizontal header image.
- * - Returns `undefined` when no gameId is provided.
+ * - `imageUrl` is `undefined` until the hashed URL resolves.
+ * - State resets automatically when `gameId` changes.
+ * - `onError` is kept for API compatibility but no longer drives the chain;
+ *   resolution is handled by the fetch above.
  */
 export function useSteamImageUrl(gameId: string | number | undefined): {
   imageUrl: string | undefined;
   onError: () => void;
 } {
-  const [failed, setFailed] = useState(false);
+  const [imageUrl, setImageUrl] = useState<string | undefined>(undefined);
 
-  const primary =
-    gameId != null ? getVerticalImageUrl(gameId) : undefined;
-  const fallback =
-    gameId != null ? getFallbackImageUrl(gameId) : undefined;
+  // Resolve the hashed URL whenever gameId changes
+  useEffect(() => {
+    if (gameId == null) {
+      setImageUrl(undefined);
+      return;
+    }
 
-  const imageUrl = failed ? fallback : primary;
+    let cancelled = false;
+    fetchLibraryCapsule(gameId).then((url) => {
+      if (!cancelled) setImageUrl(url);
+    });
 
-  const onError = useCallback(() => setFailed(true), []);
+    return () => {
+      cancelled = true;
+    };
+  }, [gameId]);
+
+  const onError = useCallback(() => { }, []);
 
   return { imageUrl, onError };
 }
