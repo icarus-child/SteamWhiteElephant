@@ -37,12 +37,9 @@ const FinalPresent = ({
     <div className="flex flex-col w-fit gap-8">
       <div className="flex flex-row">
         <TiltCard url={imageUrl ?? ""} height="h-[22em]" width="w-[15em]">
-          <img
-            src={imageUrl ?? ""}
-            alt=""
-            className="hidden"
-            onError={onError}
-          />
+          {imageUrl && (
+            <img src={imageUrl} alt="" className="hidden" onError={onError} />
+          )}
           <a
             href={`https://store.steampowered.com/app/${player.present?.items[0].gameId}`}
             className="underline absolute bottom-3 text-center w-full text-[#AACCFF] 3xl:text-lg text-sm"
