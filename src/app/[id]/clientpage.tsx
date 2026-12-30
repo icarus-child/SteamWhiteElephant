@@ -136,6 +136,10 @@ export default function ClientGame({ player }: ClientGameProps) {
     WheelEvent | undefined
   >(undefined);
 
+  const handleKickRedirect = useCallback(() => {
+    window.location.href = "/signup";
+  }, []);
+
   const [
     players,
     presents,
@@ -147,6 +151,7 @@ export default function ClientGame({ player }: ClientGameProps) {
   ] = useGameState(
     () => `${wsscheme}://${window.location.host}/${player.room}/ws`,
     player,
+    handleKickRedirect,
   );
 
   // ---- Lobby management actions -------------------------------------

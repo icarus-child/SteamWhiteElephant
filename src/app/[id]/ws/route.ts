@@ -35,6 +35,9 @@ const queues = new Map<string, Promise<void>>();
 /** Live sockets per room, used to drop disconnected clients from broadcasts. */
 const clients = new Map<string, Set<WS>>();
 
+/** Reverse index: playerId → WS, so we can close a specific player's socket. */
+const socketByPlayerId = new Map<string, WS>();
+
 function gameFor(roomId: string): Game {
   let game = rooms.get(roomId);
   if (!game) rooms.set(roomId, (game = { presents: [], roomId }));
@@ -50,10 +53,11 @@ function broadcast(roomId: string, action: PlayerAction) {
   }
 }
 
-function joinRoom(roomId: string, socket: WS) {
+function joinRoom(roomId: string, socket: WS, playerId?: string) {
   let members = clients.get(roomId);
   if (!members) clients.set(roomId, (members = new Set()));
   members.add(socket);
+  if (playerId) socketByPlayerId.set(playerId, socket);
 }
 
 /**
@@ -65,6 +69,15 @@ function leaveRoom(roomId: string, socket: WS) {
   const members = clients.get(roomId);
   if (!members) return;
   members.delete(socket);
+
+  // Clean up the reverse index entry if it still points to this socket.
+  for (const [pid, ws] of socketByPlayerId) {
+    if (ws === socket) {
+      socketByPlayerId.delete(pid);
+      break;
+    }
+  }
+
   if (members.size > 0) return;
 
   clients.delete(roomId);
@@ -101,7 +114,7 @@ export async function UPGRADE(client: WS) {
   }
 
   const game = gameFor(sourcePlayer.room);
-  joinRoom(game.roomId, client);
+  joinRoom(game.roomId, client, sourcePlayer.id);
 
   // on connection
   // tell clients to update players and presents
@@ -184,11 +197,19 @@ async function handleMessage(
     if (targetId === senderId) return; // self-kick not allowed
 
     await RemovePlayerFromRoom(targetId);
+    // Broadcast the updated list BEFORE closing the kicked player's socket,
+    // so their message handler can detect the removal.
     const updatedPlayers = await GetOrderedRoomPlayers(game.roomId);
     broadcast(
       game.roomId,
       new PlayerAction("server", updatedPlayers, 0, game.presents, false),
     );
+    // Close the kicked socket after the broadcast has been sent.
+    const kickedSocket = socketByPlayerId.get(targetId);
+    if (kickedSocket) {
+      socketByPlayerId.delete(targetId);
+      kickedSocket.close();
+    }
     return;
   }
 

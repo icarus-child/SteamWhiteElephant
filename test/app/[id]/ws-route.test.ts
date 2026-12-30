@@ -246,3 +246,118 @@ describe("lobby control: makehost", () => {
     expect(mockSetAsHost).not.toHaveBeenCalled();
   });
 });
+
+// ── Edge cases ────────────────────────────────────────────────────────────────
+
+describe("unauthenticated client", () => {
+  it("rejects connection when getPlayerWrapper returns undefined", async () => {
+    mockGetPlayerWrapper.mockResolvedValue(undefined);
+
+    const ws = new FakeServerWS();
+    await UPGRADE(ws as any);
+
+    expect(errorSpy).toHaveBeenCalledWith(
+      "Recieved a join request from a player that does not exist",
+    );
+    // No broadcasts were sent — the socket was never registered
+    expect(ws.sent).toHaveLength(0);
+  });
+});
+
+describe("empty room (sole player leaves)", () => {
+  it("host alone in room deletes the room and broadcasts empty list", async () => {
+    mockGetOrderedRoomPlayers.mockResolvedValue([player("host-1")]);
+    mockGetPlayerWrapper.mockResolvedValue({ id: "host-1", name: "host", room: "room-1", present: undefined });
+
+    const ws = await connectSocket();
+    const initialSentCount = ws.sent.length;
+
+    ws.emit("message", "leave");
+    await new Promise((r) => setTimeout(r, 10));
+
+    expect(mockDeleteRoom).toHaveBeenCalledWith("room-1");
+    expect(mockRemovePlayerFromRoom).not.toHaveBeenCalled();
+
+    const broadcasts = parseBroadcasts(ws).slice(initialSentCount);
+    expect(broadcasts.length).toBeGreaterThanOrEqual(1);
+    const last = broadcasts[broadcasts.length - 1]!;
+    expect(last.players).toEqual([]);
+  });
+});
+
+describe("kick target not in room", () => {
+  it("still calls RemovePlayerFromRoom (backend handles missing player)", async () => {
+    mockGetOrderedRoomPlayers.mockResolvedValue([player("host-1"), player("p2")]);
+    mockGetPlayerWrapper.mockResolvedValue({ id: "host-1", name: "host", room: "room-1", present: undefined });
+
+    const ws = await connectSocket();
+
+    ws.emit("message", "kick:nonexistent");
+    await new Promise((r) => setTimeout(r, 10));
+
+    expect(mockRemovePlayerFromRoom).toHaveBeenCalledWith("nonexistent");
+  });
+});
+
+describe("malformed / non-control message", () => {
+  it("logs error but does not crash the connection", async () => {
+    mockGetOrderedRoomPlayers.mockResolvedValue([player("host-1"), player("p2")]);
+    mockGetPlayerWrapper.mockResolvedValue({ id: "host-1", name: "host", room: "room-1", present: undefined });
+
+    const ws = await connectSocket();
+
+    ws.emit("message", "not-a-control-or-json-message");
+    await new Promise((r) => setTimeout(r, 10));
+
+    // The outer try/catch in the enqueue wrapper logs the error
+    expect(errorSpy).toHaveBeenCalled();
+    // Socket is still usable (not closed)
+    expect(ws.closed).toBe(false);
+  });
+});
+
+describe('"start game" when already started', () => {
+  it("is a no-op (does not call StartRoom again)", async () => {
+    mockGetOrderedRoomPlayers.mockResolvedValue([player("host-1"), player("p2")]);
+    mockGetPlayerWrapper.mockResolvedValue({ id: "host-1", name: "host", room: "room-1", present: undefined });
+    mockIsRoomStarted.mockResolvedValue(true);
+
+    const ws = await connectSocket();
+
+    ws.emit("message", "start game");
+    await new Promise((r) => setTimeout(r, 10));
+
+    expect(mockStartRoom).not.toHaveBeenCalled();
+    expect(mockRandomizePlayerOrder).not.toHaveBeenCalled();
+  });
+
+  it("starts the game when not yet started", async () => {
+    mockGetOrderedRoomPlayers.mockResolvedValue([player("host-1"), player("p2")]);
+    mockGetPlayerWrapper.mockResolvedValue({ id: "host-1", name: "host", room: "room-1", present: undefined });
+    mockIsRoomStarted.mockResolvedValue(false);
+
+    const ws = await connectSocket();
+
+    ws.emit("message", "start game");
+    await new Promise((r) => setTimeout(r, 10));
+
+    expect(mockStartRoom).toHaveBeenCalledWith("room-1");
+    expect(mockRandomizePlayerOrder).toHaveBeenCalledWith("room-1");
+  });
+});
+
+describe("in-game action before game started", () => {
+  it("logs error and does not process the take", async () => {
+    mockGetOrderedRoomPlayers.mockResolvedValue([player("host-1"), player("p2")]);
+    mockGetPlayerWrapper.mockResolvedValue({ id: "host-1", name: "host", room: "room-1", present: undefined });
+    mockIsRoomStarted.mockResolvedValue(false);
+
+    const ws = await connectSocket();
+
+    const takeAction = JSON.stringify({ senderId: "host-1", gifterId: "p2" });
+    ws.emit("message", takeAction);
+    await new Promise((r) => setTimeout(r, 10));
+
+    expect(errorSpy).toHaveBeenCalledWith("client attempted a take before the game started");
+  });
+});
