@@ -28,6 +28,14 @@ export type SendTakeAction = {
 };
 
 /**
+ * Broadcast by the server when the active-turn player clicks to dismiss the
+ * unwrap overlay. All clients should close the overlay simultaneously.
+ */
+export class DismissAction {
+  readonly type = "dismiss" as const;
+}
+
+/**
  * Broadcast when a present-opening animation should start on every client.
  * Sent by the server immediately before the corresponding PlayerAction
  * state update, so all clients see the overlay in sync.

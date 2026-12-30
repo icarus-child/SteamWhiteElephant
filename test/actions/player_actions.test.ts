@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { PlayerAction, SendTakeAction } from "@/actions/player_actions";
+import { PlayerAction, SendTakeAction, DismissAction, OpeningAction } from "@/actions/player_actions";
 import { Player } from "@/types/player";
 import { Present } from "@/types/present";
 
@@ -55,5 +55,24 @@ describe("SendTakeAction", () => {
 
     expect(action.senderId).toBe("p1");
     expect(action.gifterId).toBe("p2");
+  });
+});
+
+describe("DismissAction", () => {
+  it("has type 'dismiss'", () => {
+    const action = new DismissAction();
+    expect(action.type).toBe("dismiss");
+  });
+});
+
+describe("OpeningAction", () => {
+  it("assigns all constructor arguments to the corresponding fields", () => {
+    const action = new OpeningAction(1000, "p1", "p2", 500);
+
+    expect(action.type).toBe("opening");
+    expect(action.startAt).toBe(1000);
+    expect(action.gifterId).toBe("p1");
+    expect(action.openerId).toBe("p2");
+    expect(action.delay).toBe(500);
   });
 });

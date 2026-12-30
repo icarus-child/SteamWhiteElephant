@@ -30,39 +30,46 @@ export default function UnwrapOverlay(props: {
   model: THREE.Object3D | undefined;
   /** Whether the local player is the one who took the present. */
   isOpener: boolean;
-  /** Called when the local player clicks to begin the unwrap. */
+  /**
+   * Incremented each time the server broadcasts a DismissAction (i.e. the
+   * opener clicked). All clients (including the opener) dismiss when this
+   * changes.
+   */
+  dismissSignal: number;
+  /** Send a "dismiss" message to the server (called when the opener clicks). */
+  sendDismiss: () => void;
+  /** Called when the unwrap animation is triggered (opener clicks). */
   onUnwrap: () => void;
-  /** Called when the unwrap (and any follow-up) is finished. */
+  /** Called when the overlay should close entirely. */
   onFinished: () => void;
 }) {
-  const { event, present, texture, model, isOpener, onUnwrap, onFinished } = props;
+  const { event, present, texture, model, isOpener, dismissSignal, sendDismiss, onUnwrap, onFinished } = props;
   const [phase, setPhase] = useState<"waiting" | "done">("waiting");
   const [mounted, setMounted] = useState(false);
   const phaseRef = useRef(phase);
   phaseRef.current = phase;
 
+  // Latch the opener flag on first mount.
+  const isOpenerRef = useRef(isOpener);
+
   useEffect(() => setMounted(true), []);
 
-  // Non-openers auto-dismiss after a short delay (gives them time to see the overlay).
+  // All clients (opener and non-openers) dismiss when the server broadcasts
+  // a DismissAction. `dismissSignal` increments from 0 on the first dismiss.
+  const prevDismissSignal = useRef(dismissSignal);
   useEffect(() => {
-    if (isOpener) return;
-    const t = setTimeout(onFinished, 2000);
-    return () => clearTimeout(t);
-  }, [isOpener, onFinished]);
-
-  // Opener: dismiss shortly after the unwrap begins.
-  useEffect(() => {
-    if (!isOpener || phase !== "done") return;
-    const t = setTimeout(onFinished, 1000);
-    return () => clearTimeout(t);
-  }, [isOpener, phase, onFinished]);
+    if (dismissSignal === prevDismissSignal.current) return; // no change yet
+    prevDismissSignal.current = dismissSignal;
+    setTimeout(onFinished, 600);
+  }, [dismissSignal, onFinished]);
 
   const handleClick = useCallback(() => {
-    if (!isOpener) return;
+    if (!isOpenerRef.current) return;
     if (phaseRef.current !== "waiting") return;
     setPhase("done");
     onUnwrap();
-  }, [isOpener, onUnwrap]);
+    sendDismiss();
+  }, [onUnwrap, sendDismiss]);
 
   if (!mounted || !event) return null;
 

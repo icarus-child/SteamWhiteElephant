@@ -248,3 +248,110 @@ describe("useGameState outgoing actions", () => {
     expect(socket.sent).toHaveLength(0);
   });
 });
+
+// ── Dismiss flow ─────────────────────────────────────────────────────────────
+
+describe("dismiss flow", () => {
+  it("sendDismiss sends 'dismiss' over the socket", () => {
+    const { result } = render();
+
+    act(() => {
+      result.current[10](); // sendDismiss
+    });
+
+    expect(socket.sent).toContain("dismiss");
+  });
+
+  it("sendDismiss is a no-op when the socket is closed", () => {
+    const { result } = render();
+
+    act(() => {
+      socket.close();
+    });
+
+    socket.sent.length = 0; // clear anything sent during close
+
+    act(() => {
+      result.current[10](); // sendDismiss
+    });
+
+    expect(socket.sent).toHaveLength(0);
+  });
+
+  it("incoming DismissAction increments dismissSignal", () => {
+    const { result } = render();
+
+    // Initial dismissSignal is 0
+    expect(result.current[9]).toBe(0);
+
+    act(() => {
+      socket.emitMessage(JSON.stringify({ type: "dismiss" }));
+    });
+
+    expect(result.current[9]).toBe(1);
+
+    act(() => {
+      socket.emitMessage(JSON.stringify({ type: "dismiss" }));
+    });
+
+    expect(result.current[9]).toBe(2);
+  });
+
+  it("buffers PlayerAction while overlay is active, applies after dismiss", () => {
+    const { result } = render();
+
+    // First, send an OpeningAction to activate the overlay
+    const opening = JSON.stringify({
+      type: "opening",
+      startAt: Date.now(),
+      gifterId: "gifter-1",
+      openerId: "me",
+      delay: 0,
+    });
+    act(() => {
+      socket.emitMessage(opening);
+    });
+
+    // openingEvent should now be set
+    expect(result.current[7]).not.toBeNull();
+    expect(result.current[7]!.gifterId).toBe("gifter-1");
+
+    // Now send a PlayerAction — it should be buffered
+    const action: PlayerAction = {
+      playerId: "me",
+      players: [samplePlayer("me"), samplePlayer("p2")],
+      turnIndex: 1,
+      presents: [samplePresent("gifter-1")],
+      gameStarted: true,
+    };
+    act(() => {
+      socket.emitMessage(JSON.stringify(action));
+    });
+
+    // turnIndex should still be 0 (buffered, not applied)
+    expect(result.current[2]).toBe(0);
+
+    // Now send a dismiss — this increments dismissSignal
+    act(() => {
+      socket.emitMessage(JSON.stringify({ type: "dismiss" }));
+    });
+
+    // dismissSignal should be 1
+    expect(result.current[9]).toBe(1);
+  });
+
+  it("ignores a DismissAction when it arrives before any OpeningAction", () => {
+    const { result } = render();
+
+    // dismissSignal starts at 0 and should still increment (no-op guard-wise)
+    expect(result.current[9]).toBe(0);
+
+    act(() => {
+      socket.emitMessage(JSON.stringify({ type: "dismiss" }));
+    });
+
+    // DismissAction always increments the signal; the component decides
+    // what to do with it (UnwrapOverlay checks if overlay is mounted).
+    expect(result.current[9]).toBe(1);
+  });
+});

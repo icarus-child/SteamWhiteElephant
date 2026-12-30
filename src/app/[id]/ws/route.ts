@@ -1,7 +1,7 @@
 "use server";
 
 import "server-only";
-import { PlayerAction, SendTakeAction, OpeningAction } from "@/actions/player_actions";
+import { PlayerAction, SendTakeAction, OpeningAction, DismissAction } from "@/actions/player_actions";
 import { Game } from "@/types/room";
 import {
   GetPresentStolenThisRound,
@@ -235,6 +235,17 @@ async function handleMessage(
   // ── In-game actions ──────────────────────────────────────────────────────
 
   const index = await GetRoomTurnIndex(game.roomId);
+
+  if (message === "dismiss") {
+    // Opener clicked to dismiss the overlay — tell every client to close it.
+    const payload = JSON.stringify(new DismissAction());
+    for (const socket of clients.get(game.roomId) ?? []) {
+      if (socket.readyState !== socket.OPEN) continue;
+      socket.send(payload);
+    }
+    return;
+  }
+
   if (message === "start game") {
     if ((await IsRoomStarted(game.roomId)) ?? false) return;
     await StartRoom(game.roomId);

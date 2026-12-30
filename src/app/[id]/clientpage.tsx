@@ -151,6 +151,8 @@ export default function ClientGame({ player }: ClientGameProps) {
     socketRef,
     openingEvent,
     setOpeningEvent,
+    dismissSignal,
+    sendDismiss,
   ] = useGameState(
     () => `${wsscheme}://${window.location.host}/${player.room}/ws`,
     player,
@@ -344,6 +346,8 @@ export default function ClientGame({ player }: ClientGameProps) {
             ]
           }
           isOpener={openingEvent.openerId === player.id}
+          dismissSignal={dismissSignal}
+          sendDismiss={sendDismiss}
           onUnwrap={() => {
             // When the unwrap animation is implemented, trigger it here.
           }}

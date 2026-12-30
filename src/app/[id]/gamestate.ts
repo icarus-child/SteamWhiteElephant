@@ -4,7 +4,7 @@ import { MutableRefObject, useCallback, useEffect, useRef, useState } from "reac
 import { useWebSocket } from "@/websocket";
 import { Player } from "@/types/player";
 import { Present } from "@/types/present";
-import { PlayerAction, SendTakeAction, OpeningAction } from "@/actions/player_actions";
+import { PlayerAction, SendTakeAction, OpeningAction, DismissAction } from "@/actions/player_actions";
 
 export type OpeningEvent = {
   gifterId: string;
@@ -27,6 +27,8 @@ export function useGameState(
   socketRef: MutableRefObject<WebSocket | null>,
   openingEvent: OpeningEvent | null,
   setOpeningEvent: React.Dispatch<React.SetStateAction<OpeningEvent | null>>,
+  dismissSignal: number,
+  sendDismiss: () => void,
 ] {
   const socketRef = useWebSocket(url);
   const [players, setPlayers] = useState<Player[]>([]);
@@ -41,6 +43,9 @@ export function useGameState(
   // holds the player's turn until after the unwrapping.
   const openingActiveRef = useRef(false);
   const pendingActionRef = useRef<PlayerAction | null>(null);
+  // Incremented each time the server broadcasts a DismissAction (i.e. the
+  // opener clicked). All clients observe this and close the overlay.
+  const [dismissSignal, setDismissSignal] = useState<number>(0);
 
   const applyPlayerAction = useCallback((action: PlayerAction) => {
     setPlayers(action.players);
@@ -96,6 +101,12 @@ export function useGameState(
           openerId: opening.openerId,
           startAt: opening.startAt,
         });
+        return;
+      }
+
+      if (parsed?.type === "dismiss") {
+        // DismissAction: the opener clicked, close the overlay everywhere.
+        setDismissSignal((n) => n + 1);
         return;
       }
 
@@ -165,6 +176,13 @@ export function useGameState(
     [socketRef],
   );
 
+  /** Send a "dismiss" message to the server so every client closes the overlay. */
+  const sendDismiss = useCallback(() => {
+    const s = socketRef.current;
+    if (!s || s.readyState !== s.OPEN) return;
+    s.send("dismiss");
+  }, [socketRef]);
+
   return [
     players,
     presents,
@@ -175,5 +193,7 @@ export function useGameState(
     socketRef,
     openingEvent,
     setOpeningEvent,
+    dismissSignal,
+    sendDismiss,
   ] as const;
 }

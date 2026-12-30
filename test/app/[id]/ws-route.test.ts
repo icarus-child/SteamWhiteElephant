@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { PlayerAction } from "@/actions/player_actions";
+import { DismissAction, type PlayerAction } from "@/actions/player_actions";
 import type { Player } from "@/types/player";
 
 // ── Mocks for server-side DB and session modules ──────────────────────────────
@@ -359,5 +359,63 @@ describe("in-game action before game started", () => {
     await new Promise((r) => setTimeout(r, 10));
 
     expect(errorSpy).toHaveBeenCalledWith("client attempted a take before the game started");
+  });
+});
+
+// ── Dismiss flow ──────────────────────────────────────────────────────────────
+
+describe("dismiss message", () => {
+  it("broadcasts a DismissAction to all clients when a client sends 'dismiss'", async () => {
+    mockGetOrderedRoomPlayers.mockResolvedValue([player("host-1"), player("p2"), player("p3")]);
+    mockGetPlayerWrapper.mockResolvedValue({ id: "host-1", name: "host", room: "room-1", present: undefined });
+    mockIsRoomStarted.mockResolvedValue(true);
+
+    const ws1 = await connectSocket();
+
+    ws1.emit("message", "dismiss");
+    await new Promise((r) => setTimeout(r, 10));
+
+    // The server broadcasts back to the same client. Filter out the raw
+    // "dismiss" string the client sent and look for JSON with type:"dismiss".
+    const dismissMessages = ws1.sent.filter((raw) => {
+      if (raw === "dismiss") return false;
+      try {
+        const parsed = JSON.parse(raw);
+        return parsed?.type === "dismiss";
+      } catch {
+        return false;
+      }
+    });
+    expect(dismissMessages.length).toBeGreaterThanOrEqual(1);
+  });
+
+  it("sends a valid DismissAction payload with type 'dismiss'", async () => {
+    mockGetOrderedRoomPlayers.mockResolvedValue([player("host-1"), player("p2")]);
+    mockGetPlayerWrapper.mockResolvedValue({ id: "host-1", name: "host", room: "room-1", present: undefined });
+    mockIsRoomStarted.mockResolvedValue(true);
+
+    const ws = await connectSocket();
+    ws.emit("message", "dismiss");
+    await new Promise((r) => setTimeout(r, 10));
+
+    const dismissPayloads = ws.sent
+      .filter((raw) => { try { return JSON.parse(raw)?.type === "dismiss"; } catch { return false; } })
+      .map((raw) => JSON.parse(raw));
+    expect(dismissPayloads.length).toBeGreaterThanOrEqual(1);
+    const payload = dismissPayloads[0];
+    expect(payload.type).toBe("dismiss");
+  });
+
+  it("handles dismiss when the game is not started", async () => {
+    mockGetOrderedRoomPlayers.mockResolvedValue([player("host-1"), player("p2")]);
+    mockGetPlayerWrapper.mockResolvedValue({ id: "host-1", name: "host", room: "room-1", present: undefined });
+    mockIsRoomStarted.mockResolvedValue(false);
+
+    const ws = await connectSocket();
+    ws.emit("message", "dismiss");
+    await new Promise((r) => setTimeout(r, 10));
+
+    // Should not crash on a dismiss when game hasn't started.
+    expect(errorSpy).not.toHaveBeenCalledWith(expect.stringContaining("dismiss"));
   });
 });
