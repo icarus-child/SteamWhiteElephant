@@ -201,3 +201,43 @@ describe("TakeOrStealPresent", () => {
     await expect(TakeOrStealPresent("a", "b")).resolves.toBe(false);
   });
 });
+
+describe("RemovePlayerFromRoom", () => {
+  it("POSTs to remove-player with playerId and resolves true on 200", async () => {
+    setFetchImpl(jsonFetch({ error: null }));
+    const { RemovePlayerFromRoom } = await import("@/db/players");
+
+    await expect(RemovePlayerFromRoom("player-1")).resolves.toBe(true);
+    const req = lastRequest();
+    expect(req.url.toString()).toBe(DEFAULT_DBURL + "remove-player");
+    expect(req.init.method).toBe("POST");
+    expect(JSON.parse(req.init.body as string)).toEqual({ playerId: "player-1" });
+  });
+
+  it("resolves false when the backend returns non-200", async () => {
+    setFetchImpl(jsonFetch({ error: "not found" }, 404));
+    const { RemovePlayerFromRoom } = await import("@/db/players");
+
+    await expect(RemovePlayerFromRoom("missing")).resolves.toBe(false);
+  });
+});
+
+describe("SetAsHost", () => {
+  it("POSTs to set-as-host with playerId and resolves true on 200", async () => {
+    setFetchImpl(jsonFetch({ error: null }));
+    const { SetAsHost } = await import("@/db/players");
+
+    await expect(SetAsHost("player-2")).resolves.toBe(true);
+    const req = lastRequest();
+    expect(req.url.toString()).toBe(DEFAULT_DBURL + "set-as-host");
+    expect(req.init.method).toBe("POST");
+    expect(JSON.parse(req.init.body as string)).toEqual({ playerId: "player-2" });
+  });
+
+  it("resolves false when the backend returns non-200", async () => {
+    setFetchImpl(jsonFetch({ error: "forbidden" }, 403));
+    const { SetAsHost } = await import("@/db/players");
+
+    await expect(SetAsHost("player-2")).resolves.toBe(false);
+  });
+});

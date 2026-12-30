@@ -5,10 +5,18 @@ import Draggable from "@/app/components/Draggable";
 import Present from "@/app/components/Present";
 import WrappedPresent from "@/app/components/WrappedPresent";
 import { useGameState } from "./gamestate";
-import { RoomPlayer } from "@/types/player";
+import { Player, RoomPlayer } from "@/types/player";
 import { redirect, useParams } from "next/navigation";
 import { Present as PresentType } from "@/types/present";
-import { RefObject, useEffect, useMemo, useRef, useState } from "react";
+import {
+  MutableRefObject,
+  RefObject,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import PostGame from "./postgame";
 import Lobby from "./lobby";
 import { Canvas } from "@react-three/fiber";
@@ -18,6 +26,7 @@ import { preload } from "react-dom";
 import { wsscheme } from "@/constants";
 import { getVerticalImageUrl } from "@/constants/steamImages";
 import { loadCachedEnvironment } from "@/app/components/threeCache";
+import { PlayerLobbyActions } from "@/app/components/Present";
 
 const ENV_SRC = "/wrapped-present/christmas_photo_studio_01_2k.exr";
 
@@ -127,11 +136,65 @@ export default function ClientGame({ player }: ClientGameProps) {
     WheelEvent | undefined
   >(undefined);
 
-  const [players, presents, turnIndex, takePresent, isStarted, startGame] =
-    useGameState(
-      () => `${wsscheme}://${window.location.host}/${player.room}/ws`,
-      player,
-    );
+  const [
+    players,
+    presents,
+    turnIndex,
+    takePresent,
+    isStarted,
+    startGame,
+    socketRef,
+  ] = useGameState(
+    () => `${wsscheme}://${window.location.host}/${player.room}/ws`,
+    player,
+  );
+
+  // ---- Lobby management actions -------------------------------------
+  // These send control messages over the same room websocket. The backend
+  // is expected to interpret "leave", "kick:<id>" and "makehost:<id>".
+  const sendLobbyControl = useCallback(
+    (message: string) => {
+      const socket = socketRef.current;
+      if (!socket || socket.readyState !== socket.OPEN) {
+        console.error(
+          `Cannot send lobby control message: ${message} — socket not open`,
+        );
+        return;
+      }
+      socket.send(message);
+    },
+    [socketRef],
+  );
+
+  const leaveLobbyAction = useCallback(() => {
+    sendLobbyControl("leave");
+    window.location.href = "/";
+  }, [sendLobbyControl]);
+
+  const kickPlayerAction = useCallback(
+    (target: Player) => {
+      sendLobbyControl(`kick:${target.id}`);
+    },
+    [sendLobbyControl],
+  );
+
+  const makeHostAction = useCallback(
+    (target: Player) => {
+      sendLobbyControl(`makehost:${target.id}`);
+    },
+    [sendLobbyControl],
+  );
+
+  const isHost = player.id === players[0]?.id;
+
+  const lobbyActions: PlayerLobbyActions = useMemo(
+    () => ({
+      onLeave: leaveLobbyAction,
+      onKick: kickPlayerAction,
+      onMakeHost: makeHostAction,
+    }),
+    [leaveLobbyAction, kickPlayerAction, makeHostAction],
+  );
   const textures = usePresentTextures(presents);
   const models = useModelPool(gltf.scene, presents.length);
   useEffect(() => {
@@ -190,13 +253,16 @@ export default function ClientGame({ player }: ClientGameProps) {
           isMyTurn={players[turnIndex].id == player.id}
           selected={i == turnIndex}
           key={i}
+          isHost={!isStarted && presentPlayer.id === players[0]?.id}
+          isStarted={isStarted}
+          lobbyActions={!isStarted ? lobbyActions : undefined}
           onClickAction={() =>
             takePresent((presentPlayer.present as PresentType).gifterId)
           }
         />
       );
     });
-  }, [players, presents]);
+  }, [players, presents, isStarted, lobbyActions, isHost]);
 
   // TODO: add if first hasn't been stolen and game would end, let them put their game
   // back in the pile and steal a new one
@@ -217,6 +283,8 @@ export default function ClientGame({ player }: ClientGameProps) {
         player={player}
         players={players}
         startGameAction={() => startGame(player)}
+        lobbyActions={lobbyActions}
+        isHost={isHost}
       />
     );
   }

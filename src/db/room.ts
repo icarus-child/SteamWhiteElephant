@@ -113,3 +113,14 @@ export async function RandomizePlayerOrder(id: string): Promise<boolean> {
   }
   return false;
 }
+
+export async function DeleteRoom(id: string): Promise<boolean> {
+  const res = await fetch(dburl + "delete-room?id=" + id, {
+    method: "POST",
+    headers: {
+      Accept: "application/json",
+      "Content-Type": "application/json",
+    },
+  });
+  return res.status === 200;
+}

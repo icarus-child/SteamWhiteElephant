@@ -96,6 +96,30 @@ export async function GetOrderedRoomPlayers(id: string): Promise<Player[]> {
   return sharedGetPlayers(response);
 }
 
+export async function RemovePlayerFromRoom(playerId: string): Promise<boolean> {
+  const res = await fetch(dburl + "remove-player", {
+    method: "POST",
+    headers: {
+      Accept: "application/json",
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ playerId }),
+  });
+  return res.status === 200;
+}
+
+export async function SetAsHost(playerId: string): Promise<boolean> {
+  const res = await fetch(dburl + "set-as-host", {
+    method: "POST",
+    headers: {
+      Accept: "application/json",
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ playerId }),
+  });
+  return res.status === 200;
+}
+
 export async function TakeOrStealPresent(
   playerId: string,
   presentId: string,

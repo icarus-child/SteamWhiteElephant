@@ -6,7 +6,6 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
-  useMemo,
   useRef,
   useState,
 } from "react";
@@ -60,6 +59,49 @@ function SelectedPlayer(props: SelectedPlayerProps) {
   );
 }
 
+export type PlayerLobbyActions = {
+  onLeave: () => void;
+  onKick: (target: Player) => void;
+  onMakeHost: (target: Player) => void;
+};
+
+type LobbyToolsProps = {
+  player: Player;
+  isHost: boolean;
+  actions: PlayerLobbyActions;
+};
+
+// ...existing code...
+function LobbyTools(props: LobbyToolsProps) {
+  const { player, isHost, actions } = props;
+  return (
+    <div className="mt-3 flex flex-row flex-wrap justify-center gap-2">
+      <button
+        onClick={() => actions.onLeave()}
+        className="lobby-tool-btn text-[#FF7B8D] hover:bg-[#FF7B8D] hover:text-white"
+      >
+        LEAVE LOBBY
+      </button>
+      {isHost ? (
+        <button
+          onClick={() => actions.onKick(player)}
+          className="lobby-tool-btn text-[#cfcfcf] hover:bg-[#cfcfcf] hover:text-black"
+        >
+          KICK
+        </button>
+      ) : null}
+      {isHost ? (
+        <button
+          onClick={() => actions.onMakeHost(player)}
+          className="lobby-tool-btn text-yellow-300 hover:bg-yellow-300 hover:text-black"
+        >
+          MAKE HOST
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
 export type PresentPlaceholderProps = {
   player: Player;
   presentReference: PresentType | undefined;
@@ -69,6 +111,9 @@ export type PresentPlaceholderProps = {
   selected: boolean;
   focused?: boolean;
   onClickAction: () => void;
+  isHost?: boolean;
+  isStarted?: boolean;
+  lobbyActions?: PlayerLobbyActions;
 };
 
 export default function Present(props: PresentPlaceholderProps) {
@@ -183,6 +228,13 @@ export default function Present(props: PresentPlaceholderProps) {
             STEAL
           </span>
         </button>
+      ) : null}
+      {props.lobbyActions && !props.isStarted ? (
+        <LobbyTools
+          player={props.player}
+          isHost={props.isHost ?? false}
+          actions={props.lobbyActions}
+        />
       ) : null}
     </div>
   );

@@ -10,13 +10,14 @@ import {
   ResetRound,
 } from "@/db/present";
 import { getPlayerWrapper } from "@/actions/fetch_player";
-import { GetOrderedRoomPlayers, TakeOrStealPresent } from "@/db/players";
+import { GetOrderedRoomPlayers, RemovePlayerFromRoom, SetAsHost, TakeOrStealPresent } from "@/db/players";
 import {
   GetRoomTurnIndex,
   IsRoomStarted,
   RandomizePlayerOrder,
   SetRoomTurnIndex,
   StartRoom,
+  DeleteRoom,
 } from "@/db/room";
 
 type WS = import("ws").WebSocket;
@@ -144,6 +145,74 @@ async function handleMessage(
   senderId: string,
 ) {
   const message = typeof raw === "string" ? raw : String(raw);
+
+  // ── Lobby control messages (only valid before the game starts) ──────────
+
+  if (message === "leave") {
+    const players = await GetOrderedRoomPlayers(game.roomId);
+    const isHost = senderId === players[0]?.id;
+
+    if (isHost) {
+      // Host leaving deletes the entire lobby.
+      await DeleteRoom(game.roomId);
+      broadcast(
+        game.roomId,
+        new PlayerAction("server", [], 0, [], false),
+      );
+      return;
+    }
+
+    // Non-host leaving: remove them from the room and broadcast updated list.
+    await RemovePlayerFromRoom(senderId);
+    client.close();
+    const updatedPlayers = await GetOrderedRoomPlayers(game.roomId);
+    broadcast(
+      game.roomId,
+      new PlayerAction("server", updatedPlayers, 0, game.presents, false),
+    );
+    return;
+  }
+
+  if (message.startsWith("kick:")) {
+    const targetId = message.slice("kick:".length);
+    // Only the current host can kick.
+    const players = await GetOrderedRoomPlayers(game.roomId);
+    if (senderId !== players[0]?.id) {
+      console.error("non-host attempted to kick a player");
+      return;
+    }
+    if (targetId === senderId) return; // self-kick not allowed
+
+    await RemovePlayerFromRoom(targetId);
+    const updatedPlayers = await GetOrderedRoomPlayers(game.roomId);
+    broadcast(
+      game.roomId,
+      new PlayerAction("server", updatedPlayers, 0, game.presents, false),
+    );
+    return;
+  }
+
+  if (message.startsWith("makehost:")) {
+    const targetId = message.slice("makehost:".length);
+    // Only the current host can transfer host.
+    const players = await GetOrderedRoomPlayers(game.roomId);
+    if (senderId !== players[0]?.id) {
+      console.error("non-host attempted to make a new host");
+      return;
+    }
+    if (targetId === senderId) return; // already the host
+
+    await SetAsHost(targetId);
+    const updatedPlayers = await GetOrderedRoomPlayers(game.roomId);
+    broadcast(
+      game.roomId,
+      new PlayerAction("server", updatedPlayers, 0, game.presents, false),
+    );
+    return;
+  }
+
+  // ── In-game actions ──────────────────────────────────────────────────────
+
   const index = await GetRoomTurnIndex(game.roomId);
   if (message === "start game") {
     if ((await IsRoomStarted(game.roomId)) ?? false) return;

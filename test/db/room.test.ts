@@ -179,3 +179,22 @@ describe("RandomizePlayerOrder", () => {
     await expect(RandomizePlayerOrder("room-1")).resolves.toBe(false);
   });
 });
+
+describe("DeleteRoom", () => {
+  it("POSTs to delete-room with room id as query param and resolves true on 200", async () => {
+    fetchByPath({ "delete-room": { error: null } });
+    const { DeleteRoom } = await import("@/db/room");
+
+    await expect(DeleteRoom("room-1")).resolves.toBe(true);
+    const req = firstRequest();
+    expect(req.url.toString()).toBe(DEFAULT_DBURL + "delete-room?id=room-1");
+    expect(req.init.method).toBe("POST");
+  });
+
+  it("resolves false when the backend returns non-200", async () => {
+    fetchByPath({ "delete-room": { error: "not found" } }, 404);
+    const { DeleteRoom } = await import("@/db/room");
+
+    await expect(DeleteRoom("missing-room")).resolves.toBe(false);
+  });
+});

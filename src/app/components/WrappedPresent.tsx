@@ -15,7 +15,6 @@ import EnvironmentWithFallback from "./EnvironmentWithFallback";
 import { View } from "@react-three/drei";
 import { isMobile } from "react-device-detect";
 import { CanvasTexture } from "three";
-import Image from "next/image";
 
 export type WrappedPresentProps = {
   present: Present;
