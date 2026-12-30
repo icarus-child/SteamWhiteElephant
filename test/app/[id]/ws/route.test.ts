@@ -394,8 +394,11 @@ describe("UPGRADE take/steal present", () => {
     expect(h.db.SetRoomTurnIndex).toHaveBeenCalledWith("room-1", 1);
     expect(h.db.ResetRound).toHaveBeenCalledWith("room-1");
     expect(h.db.MarkPresentStolen).toHaveBeenCalledWith("p1");
-    expect(client.sent).toHaveLength(1);
-    expect(client.sent[0].playerId).toBe("p0");
+    // First message is the OpeningAction broadcast, then the PlayerAction.
+    expect(client.sent).toHaveLength(2);
+    expect(client.sent[0].type).toBe("opening");
+    expect(client.sent[0].gifterId).toBe("p1");
+    expect(client.sent[1].playerId).toBe("p0");
   });
 
   it("falls back to turn index 0 when no player is missing a present", async () => {

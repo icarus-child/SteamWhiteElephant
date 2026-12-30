@@ -4,7 +4,14 @@ import { MutableRefObject, useCallback, useEffect, useRef, useState } from "reac
 import { useWebSocket } from "@/websocket";
 import { Player } from "@/types/player";
 import { Present } from "@/types/present";
-import { PlayerAction, SendTakeAction } from "@/actions/player_actions";
+import { PlayerAction, SendTakeAction, OpeningAction } from "@/actions/player_actions";
+
+export type OpeningEvent = {
+  gifterId: string;
+  openerId: string;
+  /** When the reveal should fire (client clock ms). */
+  startAt: number;
+};
 
 export function useGameState(
   url: () => string,
@@ -18,13 +25,48 @@ export function useGameState(
   isStarted: boolean,
   startGame: (_: Player) => void,
   socketRef: MutableRefObject<WebSocket | null>,
+  openingEvent: OpeningEvent | null,
+  setOpeningEvent: React.Dispatch<React.SetStateAction<OpeningEvent | null>>,
 ] {
   const socketRef = useWebSocket(url);
   const [players, setPlayers] = useState<Player[]>([]);
   const [presents, setPresents] = useState<Present[]>([]);
   const [turnIndex, setTurnIndex] = useState<number>(0);
   const [isStarted, setIsStarted] = useState<boolean>(false);
+  const [openingEvent, setOpeningEvent] = useState<OpeningEvent | null>(null);
   const kickedRef = useRef(false);
+  // While an unwrap overlay is showing, PlayerAction state updates are held
+  // here so the background (presents/turn) doesn't visibly change until the
+  // overlay finishes. This keeps the present looking wrapped in the grid and
+  // holds the player's turn until after the unwrapping.
+  const openingActiveRef = useRef(false);
+  const pendingActionRef = useRef<PlayerAction | null>(null);
+
+  const applyPlayerAction = useCallback((action: PlayerAction) => {
+    setPlayers(action.players);
+    setIsStarted(action.gameStarted);
+    setTurnIndex(action.turnIndex);
+    setPresents(action.presents);
+
+    // If the server kicked us, we won't appear in the player list.
+    if (!action.gameStarted) {
+      const stillInRoom = action.players.some((p) => p.id === this_player.id);
+      if (!stillInRoom && !kickedRef.current) {
+        kickedRef.current = true;
+        onKickedRef.current?.();
+      }
+    }
+  }, [this_player.id]);
+
+  // When the overlay clears, release any buffered state update.
+  useEffect(() => {
+    if (openingEvent !== null) return;
+    openingActiveRef.current = false;
+    const pending = pendingActionRef.current;
+    if (pending === null) return;
+    pendingActionRef.current = null;
+    applyPlayerAction(pending);
+  }, [openingEvent, applyPlayerAction]);
   // Keep a stable ref to the callback so the effect doesn't re-run on every render.
   const onKickedRef = useRef(onKicked);
   onKickedRef.current = onKicked;
@@ -36,20 +78,39 @@ export function useGameState(
     const onMessage = async (event: MessageEvent) => {
       const payload =
         typeof event.data === "string" ? event.data : await event.data.text();
-      const action = JSON.parse(payload) as PlayerAction;
-      setPlayers(action.players);
-      setIsStarted(action.gameStarted);
-      setTurnIndex(action.turnIndex);
-      setPresents(action.presents);
 
-      // If the server kicked us, we won't appear in the player list.
-      if (!action.gameStarted) {
-        const stillInRoom = action.players.some((p) => p.id === this_player.id);
-        if (!stillInRoom && !kickedRef.current) {
-          kickedRef.current = true;
-          onKickedRef.current?.();
-        }
+      // Peek at the type field to distinguish message kinds.
+      let parsed: any;
+      try {
+        parsed = JSON.parse(payload);
+      } catch {
+        return;
       }
+
+      if (parsed?.type === "opening") {
+        // OpeningAction: an unwrap animation is starting.
+        const opening = parsed as OpeningAction;
+        openingActiveRef.current = true;
+        setOpeningEvent({
+          gifterId: opening.gifterId,
+          openerId: opening.openerId,
+          startAt: opening.startAt,
+        });
+        return;
+      }
+
+      // Otherwise it's a normal PlayerAction state update.
+      const action = parsed as PlayerAction;
+
+      // If the unwrap overlay is showing, buffer this update and apply it
+      // when the overlay finishes, so the background state (claimed
+      // presents, turn index) doesn't change out from under the animation.
+      if (openingActiveRef.current) {
+        pendingActionRef.current = action;
+        return;
+      }
+
+      applyPlayerAction(action);
     };
 
     const onError = () => {
@@ -112,5 +173,7 @@ export function useGameState(
     isStarted,
     startGame,
     socketRef,
+    openingEvent,
+    setOpeningEvent,
   ] as const;
 }

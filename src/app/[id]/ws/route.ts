@@ -1,7 +1,7 @@
 "use server";
 
 import "server-only";
-import { PlayerAction, SendTakeAction } from "@/actions/player_actions";
+import { PlayerAction, SendTakeAction, OpeningAction } from "@/actions/player_actions";
 import { Game } from "@/types/room";
 import {
   GetPresentStolenThisRound,
@@ -344,6 +344,24 @@ async function handleMessage(
   const players = await GetOrderedRoomPlayers(game.roomId);
   const indexNew = await GetRoomTurnIndex(game.roomId);
   const started = (await IsRoomStarted(game.roomId)) ?? false;
+
+  // Broadcast the opening event so all clients start the animation in sync.
+  // The delay is a small offset to account for network latency.
+  const delay = 50; // ms — clients add this to their local clock
+  const startAt = Date.now() + delay;
+  const openingMsg = JSON.stringify(
+    new OpeningAction(
+      startAt,
+      game.presents[targetPresentIndex].gifterId,
+      senderId,
+      delay,
+    ),
+  );
+  for (const socket of clients.get(game.roomId) ?? []) {
+    if (socket.readyState !== socket.OPEN) continue;
+    socket.send(openingMsg);
+  }
+
   broadcast(
     game.roomId,
     new PlayerAction(senderId, players, indexNew, game.presents, started),

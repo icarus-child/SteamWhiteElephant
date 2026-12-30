@@ -21,6 +21,7 @@ import PostGame from "./postgame";
 import Lobby from "./lobby";
 import { Canvas } from "@react-three/fiber";
 import { useGLTF, View } from "@react-three/drei";
+import UnwrapOverlay, { OpeningEvent } from "@/app/components/UnwrapOverlay";
 import WebGLBackground from "../components/WebGLBackground";
 import { preload } from "react-dom";
 import { wsscheme } from "@/constants";
@@ -148,6 +149,8 @@ export default function ClientGame({ player }: ClientGameProps) {
     isStarted,
     startGame,
     socketRef,
+    openingEvent,
+    setOpeningEvent,
   ] = useGameState(
     () => `${wsscheme}://${window.location.host}/${player.room}/ws`,
     player,
@@ -271,7 +274,11 @@ export default function ClientGame({ player }: ClientGameProps) {
 
   // TODO: add if first hasn't been stolen and game would end, let them put their game
   // back in the pile and steal a new one
-  if (claimedPresents.length === presents.length) {
+  if (
+    claimedPresents.length === presents.length &&
+    models.length === presents.length &&
+    !openingEvent
+  ) {
     return (
       <PostGame
         player={player}
@@ -322,6 +329,27 @@ export default function ClientGame({ player }: ClientGameProps) {
           <View.Port />
         </Canvas>
       </div>
+      {openingEvent && (
+        <UnwrapOverlay
+          event={{
+            gifterId: openingEvent.gifterId,
+            openerId: openingEvent.openerId,
+            at: openingEvent.startAt,
+          }}
+          present={presents.find((p) => p.gifterId === openingEvent.gifterId)}
+          texture={textures.get(openingEvent.gifterId)}
+          model={
+            models[
+              presents.findIndex((p) => p.gifterId === openingEvent.gifterId)
+            ]
+          }
+          isOpener={openingEvent.openerId === player.id}
+          onUnwrap={() => {
+            // When the unwrap animation is implemented, trigger it here.
+          }}
+          onFinished={() => setOpeningEvent(null)}
+        />
+      )}
     </div>
   );
 }
