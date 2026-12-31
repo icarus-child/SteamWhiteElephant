@@ -6,7 +6,6 @@ import { createPortal } from "react-dom";
 import { Canvas } from "@react-three/fiber";
 import BoosterPack from "./BoosterPack";
 import EnvironmentWithFallback from "./EnvironmentWithFallback";
-import PresentTearAnimation from "./PresentTearAnimation";
 import { Present as PresentType } from "@/types/present";
 
 export type OpeningEvent = {
@@ -60,20 +59,8 @@ export default function UnwrapOverlay(props: {
   const phaseRef = useRef(phase);
   phaseRef.current = phase;
 
-  const [tearing, setTearing] = useState(false);
-  const tearingRef = useRef(false);
-  const [normalMap, setNormalMap] = useState<THREE.Texture | null>(null);
-
   // Latch the opener flag on first mount.
   const isOpenerRef = useRef(isOpener);
-
-  // Load normal map texture imperatively (useTexture from drei requires being inside <Canvas>)
-  useEffect(() => {
-    const loader = new THREE.TextureLoader();
-    loader.load("/wrapped-present/NormalMap.png", (tex) => {
-      setNormalMap(tex);
-    });
-  }, []);
 
   useEffect(() => setMounted(true), []);
 
@@ -83,19 +70,15 @@ export default function UnwrapOverlay(props: {
   useEffect(() => {
     if (dismissSignal === prevDismissSignal.current) return; // no change yet
     prevDismissSignal.current = dismissSignal;
-    // Transition to tear animation phase; onFinished is called by the tear's onComplete
-    if (!tearingRef.current) {
-      tearingRef.current = true;
-      setTearing(true);
-      setPhase("done");
-    }
+    // TODO: trigger custom tear animation here if desired
+    setPhase("done");
+    onFinishedAction();
   }, [dismissSignal]);
 
   const handleClick = useCallback(() => {
     if (!isOpenerRef.current) return;
     if (phaseRef.current !== "waiting") return;
-    tearingRef.current = true;
-    setTearing(true);
+    // TODO: trigger custom tear animation here if desired
     setPhase("done");
     onUnwrapAction();
     sendDismissAction();
@@ -123,20 +106,11 @@ export default function UnwrapOverlay(props: {
             camera={{ position: [0, 0, -2], zoom: 80 }}
             orthographic={true}
           >
-            {!tearing ? (
-              <BoosterPack
-                model={model}
-                isHovered={false}
-                albedo={texture ?? null}
-              />
-            ) : (
-              <PresentTearAnimation
-                model={model}
-                albedo={texture ?? null}
-                normalMap={normalMap}
-                onComplete={onFinished}
-              />
-            )}
+            <BoosterPack
+              model={model}
+              isHovered={false}
+              albedo={texture ?? null}
+            />
             <EnvironmentWithFallback
               src="/wrapped-present/christmas_photo_studio_01_2k.exr"
               rotation={[0, Math.PI, 0]}
