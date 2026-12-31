@@ -347,11 +347,11 @@ export default function ClientGame({ player }: ClientGameProps) {
           }
           isOpener={openingEvent.openerId === player.id}
           dismissSignal={dismissSignal}
-          sendDismiss={sendDismiss}
-          onUnwrap={() => {
+          sendDismissAction={sendDismiss}
+          onUnwrapAction={() => {
             // When the unwrap animation is implemented, trigger it here.
           }}
-          onFinished={() => setOpeningEvent(null)}
+          onFinishedAction={() => setOpeningEvent(null)}
         />
       )}
     </div>

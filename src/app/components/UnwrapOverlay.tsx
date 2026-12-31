@@ -37,13 +37,23 @@ export default function UnwrapOverlay(props: {
    */
   dismissSignal: number;
   /** Send a "dismiss" message to the server (called when the opener clicks). */
-  sendDismiss: () => void;
+  sendDismissAction: () => void;
   /** Called when the unwrap animation is triggered (opener clicks). */
-  onUnwrap: () => void;
+  onUnwrapAction: () => void;
   /** Called when the overlay should close entirely. */
-  onFinished: () => void;
+  onFinishedAction: () => void;
 }) {
-  const { event, present, texture, model, isOpener, dismissSignal, sendDismiss, onUnwrap, onFinished } = props;
+  const {
+    event,
+    present,
+    texture,
+    model,
+    isOpener,
+    dismissSignal,
+    sendDismissAction,
+    onUnwrapAction,
+    onFinishedAction,
+  } = props;
   const [phase, setPhase] = useState<"waiting" | "done">("waiting");
   const [mounted, setMounted] = useState(false);
   const phaseRef = useRef(phase);
@@ -60,23 +70,25 @@ export default function UnwrapOverlay(props: {
   useEffect(() => {
     if (dismissSignal === prevDismissSignal.current) return; // no change yet
     prevDismissSignal.current = dismissSignal;
-    setTimeout(onFinished, 600);
-  }, [dismissSignal, onFinished]);
+    setTimeout(onFinishedAction, 600);
+  }, [dismissSignal, onFinishedAction]);
 
   const handleClick = useCallback(() => {
     if (!isOpenerRef.current) return;
     if (phaseRef.current !== "waiting") return;
     setPhase("done");
-    onUnwrap();
-    sendDismiss();
-  }, [onUnwrap, sendDismiss]);
+    onUnwrapAction();
+    sendDismissAction();
+  }, [onUnwrapAction, sendDismissAction]);
 
   if (!mounted || !event) return null;
 
   return createPortal(
     <div
       className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/60 backdrop-blur-sm pointer-events-auto"
-      style={{ cursor: isOpener && phase === "waiting" ? "pointer" : "default" }}
+      style={{
+        cursor: isOpener && phase === "waiting" ? "pointer" : "default",
+      }}
       onClick={handleClick}
     >
       <h1
@@ -91,7 +103,11 @@ export default function UnwrapOverlay(props: {
             camera={{ position: [0, 0, -2], zoom: 80 }}
             orthographic={true}
           >
-            <BoosterPack model={model} isHovered={false} albedo={texture ?? null} />
+            <BoosterPack
+              model={model}
+              isHovered={false}
+              albedo={texture ?? null}
+            />
             <EnvironmentWithFallback
               src="/wrapped-present/christmas_photo_studio_01_2k.exr"
               rotation={[0, Math.PI, 0]}

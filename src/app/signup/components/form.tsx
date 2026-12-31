@@ -2,12 +2,13 @@
 
 import { signup } from "@/actions/auth";
 import { GetSteamGameName, ParseGameId } from "@/actions/steam";
-import { ChangeEvent, FormEvent, JSX, useState } from "react";
+import { ChangeEvent, SubmitEvent, JSX, useEffect, useState } from "react";
 import Button from "@/app/components/Button";
 import { RoomExists } from "@/db/room";
 import Input from "@/app/components/Input";
 import MiniSketchPad from "./MiniSketchPad";
 import WebGLBackground from "@/app/components/WebGLBackground";
+import { useFormPersistence } from "@/hooks/useFormPersistence";
 
 function Errors(errors: string[]): JSX.Element[] {
   const rows = [];
@@ -30,6 +31,8 @@ export type Inputs = {
 };
 
 export default function Form() {
+  const { saveField, loadAllFields, clearAllFields } =
+    useFormPersistence("signup");
   const [inputs, setInputs] = useState<Inputs>({
     name: null,
     room: null,
@@ -44,6 +47,18 @@ export default function Form() {
     "Create or Join Room",
   );
   let timerId: number | undefined = undefined;
+
+  useEffect(() => {
+    loadAllFields(["name", "room", "giftName", "gameId"]).then((fields) => {
+      setInputs((prev) => ({
+        ...prev,
+        name: (fields.name as string) ?? prev.name,
+        room: (fields.room as string) ?? prev.room,
+        giftName: (fields.giftName as string) ?? prev.giftName,
+        games: fields.gameId ? [fields.gameId as string] : prev.games,
+      }));
+    });
+  }, [loadAllFields]);
 
   const fetchGameName = async (gameIdRaw: string) => {
     const gameId = await ParseGameId(gameIdRaw);
@@ -64,10 +79,14 @@ export default function Form() {
     setSubmitButton(exists ? "Join Room" : "Create Room");
   };
 
-  const handleSubmit = async (e: FormEvent) => {
+  const handleSubmit = async (e: SubmitEvent) => {
     e.preventDefault();
     setPending(true);
-    setErrors(await signup(inputs));
+    const errs = await signup(inputs);
+    if (errs.length === 0) {
+      clearAllFields(["name", "room", "giftName", "gameId"]);
+    }
+    setErrors(errs);
     setPending(false);
   };
 
@@ -79,6 +98,7 @@ export default function Form() {
       games[0] = value;
       return { ...prev, games };
     });
+    saveField("gameId", value);
     clearTimeout(timerId);
     timerId = setTimeout(() => {
       if (event.target.value == "") {
@@ -91,6 +111,7 @@ export default function Form() {
   const handleRoomIdChange = async (event: ChangeEvent<HTMLInputElement>) => {
     const lowerValue = event.target.value.toLowerCase();
     setInputs((prev) => ({ ...prev, room: lowerValue || null }));
+    saveField("room", lowerValue);
     checkRoomAvailability(lowerValue);
   };
 
@@ -102,6 +123,7 @@ export default function Form() {
     const name = event.target.name;
     const value = event.target.value;
     setInputs((prev) => ({ ...prev, [name]: value }));
+    saveField(name, value);
   };
 
   return (
@@ -122,6 +144,7 @@ export default function Form() {
             id="inline-name"
             name="name"
             placeholder="Player Name"
+            value={inputs.name ?? ""}
             onChange={handleChange}
             type="text"
             className="mb-4"
@@ -164,6 +187,7 @@ export default function Form() {
             name="game"
             type="text"
             placeholder="https://store.steam..."
+            value={inputs.games[0] ?? ""}
             onChange={handleGameIdChange}
             form="text"
             className="mb-4"
@@ -191,6 +215,7 @@ export default function Form() {
             setInputs((prev) => ({ ...prev, texture: b }));
           }}
           onGiftNameChange={handleGiftNameChange}
+          initialGiftName={inputs.giftName ?? undefined}
         />
       </div>
       <WebGLBackground

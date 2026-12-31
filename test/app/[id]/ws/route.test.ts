@@ -69,7 +69,7 @@ class FakeClient {
   static readonly OPEN = 1;
   OPEN = 1;
   handlers = new Map<string, Handler[]>();
-  sent: PlayerAction[] = [];
+  sent: any[] = [];
   errors: unknown[] = [];
 
   on(event: string, handler: Handler) {
@@ -204,7 +204,7 @@ describe("UPGRADE connection", () => {
     const action = client.sent[0];
     expect(action.playerId).toBe("p0");
     expect(action.gameStarted).toBe(false);
-    expect(action.players.map((p) => p.id)).toEqual(["p0", "p1"]);
+    expect(action.players.map((p: any) => p.id)).toEqual(["p0", "p1"]);
     expect(action.presents).toHaveLength(1);
     expect(action.presents[0].gifterId).toBe("p1");
   });
@@ -453,7 +453,7 @@ describe("refactor coverage", () => {
       const client = new FakeClient();
 
       await route.UPGRADE(client as never);
-      expect(client.sent[0].presents.map((p) => p.gifterId)).toEqual(["a1"]);
+      expect(client.sent[0].presents.map((p: any) => p.gifterId)).toEqual(["a1"]);
       client.sent.length = 0;
 
       // now connect a client from a different room in the same process
@@ -462,7 +462,7 @@ describe("refactor coverage", () => {
       const clientB = new FakeClient();
 
       await route.UPGRADE(clientB as never);
-      expect(clientB.sent[0].presents.map((p) => p.gifterId)).toEqual(["b1"]);
+      expect(clientB.sent[0].presents.map((p: any) => p.gifterId)).toEqual(["b1"]);
     });
   });
 

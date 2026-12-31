@@ -37,15 +37,19 @@ function WrappingButton({
 type MiniSketchPadProps = {
   onTextureChange: (blob: Blob) => void;
   onGiftNameChange: (event: ChangeEvent<HTMLInputElement>) => void;
+  initialGiftName?: string;
 };
 
 export default function MiniSketchPad({
   onTextureChange,
   onGiftNameChange,
+  initialGiftName,
 }: MiniSketchPadProps) {
   const [selectedWrap, setSelectedWrap] = useState<number>(0);
   const [isHovered, setIsHovered] = useState<boolean>(false);
-  const [giftName, setGiftName] = useState<string>("Custom Name");
+  const [giftName, setGiftName] = useState<string>(
+    initialGiftName ?? "Custom Name",
+  );
   const [color, setColor] = useState("#6699ff");
   const [mode, setMode] = useState<"pen" | "eraser">("pen");
   const canvasRef = useRef<ReactSketchCanvasRef>(null);
@@ -64,6 +68,11 @@ export default function MiniSketchPad({
     onGiftNameChange(event);
     setGiftName(event.target.value);
   }
+
+  // Sync local giftName state when the parent provides a persisted value
+  useEffect(() => {
+    if (initialGiftName) setGiftName(initialGiftName);
+  }, [initialGiftName]);
 
   // Restore saved drawing paths on mount
   useEffect(() => {
@@ -449,6 +458,7 @@ export default function MiniSketchPad({
           name="giftName"
           type="text"
           placeholder="Custom Name"
+          value={giftName}
           onChange={handleGiftNameChange}
           form="text"
           className="h-fit"

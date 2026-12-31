@@ -10,7 +10,7 @@ import { useTexture } from "@react-three/drei";
 type BoosterPackProps = {
   model: any;
   isHovered: boolean;
-  albedo: THREE.CanvasTexture<HTMLCanvasElement> | null;
+  albedo: THREE.Texture | null;
   extra?: ThreeElements["mesh"];
 };
 
