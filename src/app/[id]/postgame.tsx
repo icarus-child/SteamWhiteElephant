@@ -8,6 +8,7 @@ import { CanvasTexture } from "three";
 import WebGLBackground from "../components/WebGLBackground";
 import { Canvas } from "@react-three/fiber";
 import { useSteamImageUrl } from "@/constants/steamImages";
+import { clearSessionCookie } from "@/actions/auth";
 
 type FinalPresentProps = {
   isMine: boolean;
@@ -103,6 +104,14 @@ export default function PostGame({
         Thanks for Playing!
       </h1>
       <div className="grid place-content-center">
+        <button
+          onClick={() => {
+            clearSessionCookie();
+          }}
+          className="mx-auto mt-4 bg-red-600 text-white font-inter font-bold py-2 px-4 rounded-lg hover:bg-red-700 transition-colors"
+        >
+          Reset Cookies
+        </button>
         <div className="flex flex-wrap gap-10 mx-10 mt-10 place-content-center">
           {players.map((p, i) => (
             <FinalPresent

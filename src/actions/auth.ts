@@ -148,3 +148,15 @@ async function createSessionCookie(playerId: string) {
     path: "/",
   });
 }
+
+export async function clearSessionCookie() {
+  const cookieStore = await cookies();
+
+  cookieStore.set("session", "", {
+    httpOnly: true,
+    secure: true,
+    expires: new Date(0),
+    sameSite: "lax",
+    path: "/",
+  });
+}
